@@ -15,6 +15,7 @@ import { AddItemScreen } from './screens/AddItemScreen';
 import { OutfitDetailScreen } from './screens/OutfitDetailScreen';
 import { OutfitBuilderScreen } from './screens/OutfitBuilderScreen';
 import { useTheme } from './theme';
+import { unlockAudio } from './lib/sounds';
 
 export function AppNavigator() {
   const { route, tab, stack, navigateTab, back } = useNavigation();
@@ -23,6 +24,17 @@ export function AppNavigator() {
   const installPromptDismissed = useAppStore((s) => s.installPromptDismissed);
   const openInstallGuide = useAppStore((s) => s.openInstallGuide);
   const autoPromptChecked = useRef(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const unlock = () => unlockAudio();
+    window.addEventListener('pointerdown', unlock, { once: false });
+    window.addEventListener('touchstart', unlock, { once: false });
+    return () => {
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('touchstart', unlock);
+    };
+  }, []);
 
   useEffect(() => {
     if (autoPromptChecked.current || !hydrated || installPromptDismissed) return;

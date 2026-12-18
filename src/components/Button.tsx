@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '../theme';
 import { AppText } from './AppText';
+import { playClick } from '../lib/sounds';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'accent' | 'danger';
@@ -69,6 +70,7 @@ export function Button({
     if (Platform.OS !== 'web') {
       void Haptics.selectionAsync().catch(() => undefined);
     }
+    playClick();
     onPress();
   };
 

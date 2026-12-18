@@ -4,12 +4,14 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '../navigation';
 import { useAppStore } from '../store/useAppStore';
 import { useTheme, radius } from '../theme';
-import type { Category, Season, Style } from '../types';
+import type { Category, ClothingItem, Season, Style } from '../types';
 import { CATEGORIES, COLORS, SEASONS, STYLES } from '../lib/constants';
 import { AppText } from '../components/AppText';
 import { Button } from '../components/Button';
 import { Chip } from '../components/Chip';
 import { ClothingCard } from '../components/ClothingCard';
+import { GarmentImage } from '../components/GarmentImage';
+import { Closet3D } from '../components/Closet3D';
 import { EmptyState } from '../components/EmptyState';
 import { Screen, ScreenScroll } from '../components/Screen';
 import { ScreenHeader } from '../components/ScreenHeader';
@@ -24,6 +26,8 @@ export function ClosetScreen() {
   const toggleItemFavorite = useAppStore((s) => s.toggleItemFavorite);
   const seedDemoCloset = useAppStore((s) => s.seedDemoCloset);
   const showToast = useAppStore((s) => s.showToast);
+  const closet3DView = useAppStore((s) => s.closet3DView);
+  const setCloset3DView = useAppStore((s) => s.setCloset3DView);
 
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<CategoryFilter>('All');
@@ -32,6 +36,7 @@ export function ClosetScreen() {
   const [selectedStyles, setSelectedStyles] = useState<Style[]>([]);
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
+  const [selected3DItem, setSelected3DItem] = useState<ClothingItem | null>(null);
 
   const favorites = items.filter((i) => i.favorite).length;
   const activeCount =
@@ -122,6 +127,43 @@ export function ClosetScreen() {
 
       {items.length > 0 ? (
         <>
+          <View style={{ paddingHorizontal: 20, paddingBottom: 8, flexDirection: 'row', gap: 8 }}>
+            <Pressable
+              testID="closet-view-grid"
+              accessibilityRole="button"
+              onPress={() => setCloset3DView(false)}
+              style={({ pressed }) => [
+                styles.viewToggle,
+                { backgroundColor: !closet3DView ? colors.primary : colors.inputBg, borderColor: colors.border, opacity: pressed ? 0.8 : 1 },
+              ]}
+            >
+              <Ionicons name="grid-outline" size={16} color={!closet3DView ? colors.onPrimary : colors.text} />
+              <AppText variant="smallMedium" color={!closet3DView ? colors.onPrimary : colors.text}>Grid</AppText>
+            </Pressable>
+            <Pressable
+              testID="closet-view-3d"
+              accessibilityRole="button"
+              onPress={() => setCloset3DView(true)}
+              style={({ pressed }) => [
+                styles.viewToggle,
+                { backgroundColor: closet3DView ? colors.primary : colors.inputBg, borderColor: colors.border, opacity: pressed ? 0.8 : 1 },
+              ]}
+            >
+              <Ionicons name="cube-outline" size={16} color={closet3DView ? colors.onPrimary : colors.text} />
+              <AppText variant="smallMedium" color={closet3DView ? colors.onPrimary : colors.text}>3D closet</AppText>
+            </Pressable>
+          </View>
+
+          {closet3DView ? (
+            <ScreenScroll hasNav contentStyle={{ paddingTop: 10 }}>
+              <Closet3D
+                items={items}
+                onSelectItem={setSelected3DItem}
+                onAdd={() => navigation.push({ name: 'add-item' })}
+              />
+            </ScreenScroll>
+          ) : (
+            <>
           <View style={{ paddingHorizontal: 20, paddingBottom: 8 }}>
             <View style={[styles.searchBar, { backgroundColor: colors.inputBg, borderColor: colors.border }]}>
               <Ionicons name="search-outline" size={19} color={colors.textMuted} />
@@ -238,6 +280,8 @@ export function ClosetScreen() {
               </View>
             )}
           </ScreenScroll>
+            </>
+          )}
         </>
       ) : (
         <ScreenScroll hasNav contentStyle={{ paddingTop: 24 }}>
@@ -253,6 +297,34 @@ export function ClosetScreen() {
           />
         </ScreenScroll>
       )}
+
+      <Sheet
+        visible={!!selected3DItem}
+        onClose={() => setSelected3DItem(null)}
+        title={selected3DItem?.name ?? 'Item'}
+        subtitle={selected3DItem ? `${selected3DItem.color} · ${selected3DItem.category}` : undefined}
+      >
+        {selected3DItem ? (
+          <View style={{ gap: 12 }}>
+            <View style={{ height: 200, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.secondaryBg }}>
+              {selected3DItem.imageUri ? (
+                <GarmentImage uri={selected3DItem.imageUri} style={{ width: '100%', height: '100%' }} accessibilityLabel={selected3DItem.name} />
+              ) : (
+                <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: selected3DItem.colorHex }}>
+                  <Ionicons name="shirt-outline" size={40} color="#fff" />
+                </View>
+              )}
+            </View>
+            <AppText variant="body">{selected3DItem.type}</AppText>
+            <AppText variant="small" color={colors.textSecondary}>Color: {selected3DItem.color}</AppText>
+            <AppText variant="small" color={colors.textSecondary}>Pattern: {selected3DItem.pattern}</AppText>
+            <AppText variant="small" color={colors.textSecondary}>Seasons: {selected3DItem.seasons.join(', ')}</AppText>
+            <AppText variant="small" color={colors.textSecondary}>Styles: {selected3DItem.styles.join(', ')}</AppText>
+            {selected3DItem.notes ? <AppText variant="small" color={colors.textSecondary}>Notes: {selected3DItem.notes}</AppText> : null}
+            <Button label="Close" variant="secondary" onPress={() => setSelected3DItem(null)} />
+          </View>
+        ) : null}
+      </Sheet>
 
       <Sheet
         visible={filterOpen}
@@ -333,6 +405,15 @@ const styles = StyleSheet.create({
     borderRadius: 21,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  viewToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 999,
+    borderWidth: 1,
   },
   searchBar: {
     height: 50,

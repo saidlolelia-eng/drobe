@@ -36,6 +36,8 @@ export function SettingsSheet({ visible, onClose, onOpenAiSetup }: SettingsSheet
   const refreshAiStatus = useAppStore((s) => s.refreshAiStatus);
   const showToast = useAppStore((s) => s.showToast);
   const openInstallGuide = useAppStore((s) => s.openInstallGuide);
+  const soundEnabled = useAppStore((s) => s.soundEnabled);
+  const setSoundEnabled = useAppStore((s) => s.setSoundEnabled);
 
   const [name, setName] = useState(profile.name);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -157,6 +159,52 @@ export function SettingsSheet({ visible, onClose, onOpenAiSetup }: SettingsSheet
             {onOpenAiSetup ? (
               <Button label="Set up" size="sm" variant="secondary" fullWidth={false} onPress={onOpenAiSetup} />
             ) : null}
+          </View>
+        </View>
+
+        <View style={styles.section}>
+          <AppText variant="label" color={colors.textSecondary}>
+            SOUND
+          </AppText>
+          <Pressable
+            testID="settings-sound"
+            accessibilityRole="switch"
+            accessibilityState={{ checked: soundEnabled }}
+            onPress={() => setSoundEnabled(!soundEnabled)}
+            style={({ pressed }) => [
+              styles.installRow,
+              { backgroundColor: colors.secondaryBg, borderColor: colors.border, opacity: pressed ? 0.8 : 1 },
+            ]}
+          >
+            <View style={[styles.installIcon, { backgroundColor: colors.accentSoft }]}>
+              <Ionicons name={soundEnabled ? 'volume-high-outline' : 'volume-mute-outline'} size={18} color={colors.accentDeep} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <AppText variant="subtitle">Sound effects</AppText>
+              <AppText variant="small" color={colors.textSecondary} style={{ marginTop: 2 }}>
+                {soundEnabled ? 'On' : 'Off'} · quiet taps and ticks.
+              </AppText>
+            </View>
+            <Ionicons name={soundEnabled ? 'toggle' : 'toggle-outline'} size={24} color={soundEnabled ? colors.accentDeep : colors.textMuted} />
+          </Pressable>
+        </View>
+
+        <View style={styles.section}>
+          <AppText variant="label" color={colors.textSecondary}>
+            WHAT'S NEW IN 1.2.0
+          </AppText>
+          <View style={[styles.dataCard, { backgroundColor: colors.secondaryBg, borderColor: colors.border }]}>
+            <Ionicons name="sparkles-outline" size={20} color={colors.accentDeep} />
+            <View style={{ flex: 1, gap: 4 }}>
+              <AppText variant="smallMedium">Toggleable 3D digital closet</AppText>
+              <AppText variant="caption" color={colors.textSecondary}>
+                See your closet as a 3D model, drag it and tap a piece of clothing to open its information.
+              </AppText>
+              <AppText variant="smallMedium">Bug fixes</AppText>
+              <AppText variant="caption" color={colors.textSecondary}>
+                Smoother UI, animations, and click sounds.
+              </AppText>
+            </View>
           </View>
         </View>
 

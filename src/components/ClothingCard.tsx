@@ -4,6 +4,7 @@ import type { ClothingItem } from '../types';
 import { useTheme, radius, shadows } from '../theme';
 import { AppText } from './AppText';
 import { GarmentImage } from './GarmentImage';
+import { playCard } from '../lib/sounds';
 
 interface ClothingCardProps {
   item: ClothingItem;
@@ -19,7 +20,7 @@ export function ClothingCard({ item, onPress, onToggleFavorite, style }: Clothin
       testID={`clothing-card-${item.id}`}
       accessibilityRole="button"
       accessibilityLabel={`${item.name}, ${item.category}`}
-      onPress={onPress}
+      onPress={() => { playCard(); onPress(); }}
       style={({ pressed }) => [
         styles.card,
         { backgroundColor: colors.surface, borderColor: colors.border, opacity: pressed ? 0.88 : 1 },

@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { TabName } from '../navigation';
 import { useTheme } from '../theme';
 import { AppText } from './AppText';
+import { playTab } from '../lib/sounds';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -46,7 +47,7 @@ export function BottomNav({ active, onChange }: BottomNavProps) {
             accessibilityRole="tab"
             accessibilityState={{ selected }}
             accessibilityLabel={`${tab.label} tab`}
-            onPress={() => onChange(tab.key)}
+            onPress={() => { playTab(); onChange(tab.key); }}
             style={({ pressed }) => [styles.tab, { opacity: pressed ? 0.65 : 1 }]}
           >
             <View style={[styles.iconPill, { backgroundColor: selected ? colors.accentSoft : 'transparent' }]}>

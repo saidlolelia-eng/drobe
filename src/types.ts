@@ -146,6 +146,8 @@ export interface PersistedState {
   chat: ChatMessage[];
   seededDemo: boolean;
   installPromptDismissed: boolean;
+  closet3DView?: boolean;
+  soundEnabled?: boolean;
 }
 
 export interface AiStatus {

@@ -15,6 +15,7 @@ import type {
 import { loadPersistedState, savePersistedState, clearPersistedState } from '../lib/storage';
 import { fetchAiStatus } from '../lib/ai';
 import { buildDemoCloset } from '../lib/sampleCloset';
+import { normalizeSoundEnabled } from '../lib/soundSettings';
 
 function makeId(prefix: string): string {
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
@@ -34,6 +35,8 @@ function defaultData(): PersistedState {
     chat: [],
     seededDemo: false,
     installPromptDismissed: false,
+    closet3DView: false,
+    soundEnabled: true,
   };
 }
 
@@ -47,6 +50,8 @@ function snapshotOf(state: AppStore): PersistedState {
     chat: state.chat,
     seededDemo: state.seededDemo,
     installPromptDismissed: state.installPromptDismissed,
+    closet3DView: state.closet3DView,
+    soundEnabled: state.soundEnabled,
   };
 }
 
@@ -68,6 +73,8 @@ function normalizePersisted(raw: Partial<PersistedState> | null): PersistedState
     chat: Array.isArray(raw.chat) ? raw.chat.slice(-80) : [],
     seededDemo: Boolean(raw.seededDemo),
     installPromptDismissed: Boolean(raw.installPromptDismissed),
+    closet3DView: Boolean(raw.closet3DView),
+    soundEnabled: normalizeSoundEnabled(raw.soundEnabled),
   };
 }
 
@@ -108,6 +115,8 @@ export interface AppStore extends PersistedState {
   hideToast: () => void;
   openInstallGuide: (auto?: boolean) => void;
   closeInstallGuide: () => void;
+  setCloset3DView: (value: boolean) => void;
+  setSoundEnabled: (value: boolean) => void;
 }
 
 let saveChain: Promise<void> = Promise.resolve();
@@ -353,6 +362,16 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
   closeInstallGuide: () => {
     set({ installGuideVisible: false, installGuideAuto: false, installPromptDismissed: true });
+    queuePersist(get, set);
+  },
+
+  setCloset3DView: (value) => {
+    set({ closet3DView: value });
+    queuePersist(get, set);
+  },
+
+  setSoundEnabled: (value) => {
+    set({ soundEnabled: value });
     queuePersist(get, set);
   },
 }));
