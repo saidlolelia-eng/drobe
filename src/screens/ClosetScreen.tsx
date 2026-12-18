@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { useMemo, useRef, useState } from 'react';
+import { Animated, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '../navigation';
 import { useAppStore } from '../store/useAppStore';
@@ -10,7 +10,9 @@ import { AppText } from '../components/AppText';
 import { Button } from '../components/Button';
 import { Chip } from '../components/Chip';
 import { ClothingCard } from '../components/ClothingCard';
+import { FadeIn } from '../components/FadeIn';
 import { GarmentImage } from '../components/GarmentImage';
+import { ClosetSlider } from '../components/ClosetSlider';
 import { Closet3D } from '../components/Closet3D';
 import { EmptyState } from '../components/EmptyState';
 import { Screen, ScreenScroll } from '../components/Screen';
@@ -26,8 +28,8 @@ export function ClosetScreen() {
   const toggleItemFavorite = useAppStore((s) => s.toggleItemFavorite);
   const seedDemoCloset = useAppStore((s) => s.seedDemoCloset);
   const showToast = useAppStore((s) => s.showToast);
-  const closet3DView = useAppStore((s) => s.closet3DView);
-  const setCloset3DView = useAppStore((s) => s.setCloset3DView);
+  const closetViewMode = useAppStore((s) => s.closetViewMode);
+  const setClosetViewMode = useAppStore((s) => s.setClosetViewMode);
 
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<CategoryFilter>('All');
@@ -131,30 +133,50 @@ export function ClosetScreen() {
             <Pressable
               testID="closet-view-grid"
               accessibilityRole="button"
-              onPress={() => setCloset3DView(false)}
+              onPress={() => setClosetViewMode('grid')}
               style={({ pressed }) => [
                 styles.viewToggle,
-                { backgroundColor: !closet3DView ? colors.primary : colors.inputBg, borderColor: colors.border, opacity: pressed ? 0.8 : 1 },
+                { backgroundColor: closetViewMode === 'grid' ? colors.primary : colors.inputBg, borderColor: colors.border, opacity: pressed ? 0.8 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] },
               ]}
             >
-              <Ionicons name="grid-outline" size={16} color={!closet3DView ? colors.onPrimary : colors.text} />
-              <AppText variant="smallMedium" color={!closet3DView ? colors.onPrimary : colors.text}>Grid</AppText>
+              <Ionicons name="grid-outline" size={16} color={closetViewMode === 'grid' ? colors.onPrimary : colors.text} />
+              <AppText variant="smallMedium" color={closetViewMode === 'grid' ? colors.onPrimary : colors.text}>Grid</AppText>
+            </Pressable>
+            <Pressable
+              testID="closet-view-slider"
+              accessibilityRole="button"
+              onPress={() => setClosetViewMode('slider')}
+              style={({ pressed }) => [
+                styles.viewToggle,
+                { backgroundColor: closetViewMode === 'slider' ? colors.primary : colors.inputBg, borderColor: colors.border, opacity: pressed ? 0.8 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] },
+              ]}
+            >
+              <Ionicons name="albums-outline" size={16} color={closetViewMode === 'slider' ? colors.onPrimary : colors.text} />
+              <AppText variant="smallMedium" color={closetViewMode === 'slider' ? colors.onPrimary : colors.text}>Slider</AppText>
             </Pressable>
             <Pressable
               testID="closet-view-3d"
               accessibilityRole="button"
-              onPress={() => setCloset3DView(true)}
+              onPress={() => setClosetViewMode('closet3d')}
               style={({ pressed }) => [
                 styles.viewToggle,
-                { backgroundColor: closet3DView ? colors.primary : colors.inputBg, borderColor: colors.border, opacity: pressed ? 0.8 : 1 },
+                { backgroundColor: closetViewMode === 'closet3d' ? colors.primary : colors.inputBg, borderColor: colors.border, opacity: pressed ? 0.8 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] },
               ]}
             >
-              <Ionicons name="cube-outline" size={16} color={closet3DView ? colors.onPrimary : colors.text} />
-              <AppText variant="smallMedium" color={closet3DView ? colors.onPrimary : colors.text}>3D closet</AppText>
+              <Ionicons name="cube-outline" size={16} color={closetViewMode === 'closet3d' ? colors.onPrimary : colors.text} />
+              <AppText variant="smallMedium" color={closetViewMode === 'closet3d' ? colors.onPrimary : colors.text}>3D closet</AppText>
             </Pressable>
           </View>
 
-          {closet3DView ? (
+          {closetViewMode === 'slider' ? (
+            <ScreenScroll hasNav contentStyle={{ paddingTop: 10 }}>
+              <ClosetSlider
+                items={items}
+                onSelectItem={setSelected3DItem}
+                onAdd={() => navigation.push({ name: 'add-item' })}
+              />
+            </ScreenScroll>
+          ) : closetViewMode === 'closet3d' ? (
             <ScreenScroll hasNav contentStyle={{ paddingTop: 10 }}>
               <Closet3D
                 items={items}
@@ -250,14 +272,14 @@ export function ClosetScreen() {
               />
             ) : (
               <View style={styles.grid}>
-                {filtered.map((item) => (
-                  <View key={item.id} style={styles.gridCell}>
+                {filtered.map((item, index) => (
+                  <FadeIn key={item.id} delay={index * 36} style={styles.gridCell}>
                     <ClothingCard
                       item={item}
                       onPress={() => navigation.push({ name: 'item-detail', itemId: item.id })}
                       onToggleFavorite={() => toggleItemFavorite(item.id)}
                     />
-                  </View>
+                  </FadeIn>
                 ))}
                 {filtered.length % 2 === 1 ? (
                   <Pressable

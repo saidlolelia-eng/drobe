@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { BackHandler, Platform, StyleSheet, View } from 'react-native';
+import { Animated, BackHandler, Platform, StyleSheet, View } from 'react-native';
 import { useNavigation } from './navigation';
 import { useAppStore } from './store/useAppStore';
 import { isStandaloneWeb, shouldShowInstallPrompt } from './lib/installGuide';
@@ -19,6 +19,16 @@ import { unlockAudio } from './lib/sounds';
 
 export function AppNavigator() {
   const { route, tab, stack, navigateTab, back } = useNavigation();
+  const tabOpacity = useRef(new Animated.Value(1)).current;
+  const tabTranslate = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    tabOpacity.setValue(0);
+    tabTranslate.setValue(10);
+    Animated.parallel([
+      Animated.timing(tabOpacity, { toValue: 1, duration: 180, useNativeDriver: true }),
+      Animated.timing(tabTranslate, { toValue: 0, duration: 180, useNativeDriver: true }),
+    ]).start();
+  }, [tab, tabOpacity, tabTranslate]);
   const { colors } = useTheme();
   const hydrated = useAppStore((s) => s.hydrated);
   const installPromptDismissed = useAppStore((s) => s.installPromptDismissed);
@@ -89,7 +99,9 @@ export function AppNavigator() {
 
   return (
     <View style={[styles.flex, { backgroundColor: colors.background }]}>
-      <View style={styles.flex}>{tabContent}</View>
+      <Animated.View style={[styles.flex, { opacity: tabOpacity, transform: [{ translateX: tabTranslate }] }]}>
+        {tabContent}
+      </Animated.View>
       <BottomNav active={tab} onChange={(next) => navigateTab(next)} />
       <InstallGuideSheet />
     </View>

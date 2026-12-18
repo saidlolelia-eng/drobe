@@ -191,18 +191,22 @@ export function SettingsSheet({ visible, onClose, onOpenAiSetup }: SettingsSheet
 
         <View style={styles.section}>
           <AppText variant="label" color={colors.textSecondary}>
-            WHAT'S NEW IN 1.2.0
+            WHAT'S NEW IN 1.2.1
           </AppText>
           <View style={[styles.dataCard, { backgroundColor: colors.secondaryBg, borderColor: colors.border }]}>
             <Ionicons name="sparkles-outline" size={20} color={colors.accentDeep} />
             <View style={{ flex: 1, gap: 4 }}>
-              <AppText variant="smallMedium">Toggleable 3D digital closet</AppText>
+              <AppText variant="smallMedium">New 3D closet mode</AppText>
               <AppText variant="caption" color={colors.textSecondary}>
-                See your closet as a 3D model, drag it and tap a piece of clothing to open its information.
+                Your clothes inside a real 3D closet you can drag and explore.
               </AppText>
-              <AppText variant="smallMedium">Bug fixes</AppText>
+              <AppText variant="smallMedium">Slider renamed</AppText>
               <AppText variant="caption" color={colors.textSecondary}>
-                Smoother UI, animations, and click sounds.
+                The old ring view is now called Slider.
+              </AppText>
+              <AppText variant="smallMedium">Smoother UI</AppText>
+              <AppText variant="caption" color={colors.textSecondary}>
+                Premium animations and click sounds.
               </AppText>
             </View>
           </View>

@@ -1,11 +1,15 @@
 import type { ComponentProps } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { TabName } from '../navigation';
 import { useTheme } from '../theme';
 import { AppText } from './AppText';
 import { playTab } from '../lib/sounds';
+import { motion } from '../lib/motion';
+import * as Haptics from 'expo-haptics';
+import { Platform } from 'react-native';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -25,6 +29,21 @@ interface BottomNavProps {
 export function BottomNav({ active, onChange }: BottomNavProps) {
   const { colors, dark } = useTheme();
   const insets = useSafeAreaInsets();
+  const activeIndex = Math.max(0, TABS.findIndex((tab) => tab.key === active));
+  const indicator = useRef(new Animated.Value(activeIndex)).current;
+
+  useEffect(() => {
+    Animated.spring(indicator, {
+      toValue: activeIndex,
+      damping: motion.spring.damping,
+      stiffness: motion.spring.stiffness,
+      mass: motion.spring.mass,
+      useNativeDriver: false,
+    }).start();
+  }, [activeIndex, indicator]);
+
+  const tabWidthPercent = 100 / TABS.length;
+
   return (
     <View
       style={[
@@ -38,29 +57,57 @@ export function BottomNav({ active, onChange }: BottomNavProps) {
         },
       ]}
     >
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          styles.indicator,
+          {
+            width: `${tabWidthPercent}%`,
+            backgroundColor: colors.accentSoft,
+            left: indicator.interpolate({
+              inputRange: [0, TABS.length - 1],
+              outputRange: ['0%', `${(TABS.length - 1) * tabWidthPercent}%`],
+            }),
+          },
+        ]}
+      />
       {TABS.map((tab) => {
         const selected = tab.key === active;
+        const scale = useRef(new Animated.Value(1)).current;
+        const onPressIn = () => {
+          Animated.spring(scale, { toValue: 0.92, ...motion.springSnappy }).start();
+        };
+        const onPressOut = () => {
+          Animated.spring(scale, { toValue: 1, ...motion.springSnappy }).start();
+        };
         return (
-          <Pressable
-            key={tab.key}
-            testID={`nav-${tab.key}`}
-            accessibilityRole="tab"
-            accessibilityState={{ selected }}
-            accessibilityLabel={`${tab.label} tab`}
-            onPress={() => { playTab(); onChange(tab.key); }}
-            style={({ pressed }) => [styles.tab, { opacity: pressed ? 0.65 : 1 }]}
-          >
-            <View style={[styles.iconPill, { backgroundColor: selected ? colors.accentSoft : 'transparent' }]}>
-              <Ionicons name={selected ? tab.active : tab.icon} size={21} color={selected ? colors.accentDeep : colors.textMuted} />
-            </View>
-            <AppText
-              variant="caption"
-              color={selected ? colors.text : colors.textMuted}
-              style={{ fontSize: 11, fontFamily: selected ? 'DMSans_600SemiBold' : 'DMSans_500Medium' }}
+          <Animated.View key={tab.key} style={[styles.tab, { transform: [{ scale }] }]}>
+            <Pressable
+              testID={`nav-${tab.key}`}
+              accessibilityRole="tab"
+              accessibilityState={{ selected }}
+              accessibilityLabel={`${tab.label} tab`}
+              onPressIn={onPressIn}
+              onPressOut={onPressOut}
+              onPress={() => {
+                if (Platform.OS !== 'web') void Haptics.selectionAsync().catch(() => undefined);
+                playTab();
+                onChange(tab.key);
+              }}
+              style={styles.pressable}
             >
-              {tab.label}
-            </AppText>
-          </Pressable>
+              <View style={[styles.iconPill, { backgroundColor: selected ? colors.accentSoft : 'transparent' }]}>
+                <Ionicons name={selected ? tab.active : tab.icon} size={21} color={selected ? colors.accentDeep : colors.textMuted} />
+              </View>
+              <AppText
+                variant="caption"
+                color={selected ? colors.text : colors.textMuted}
+                style={{ fontSize: 11, fontFamily: selected ? 'DMSans_600SemiBold' : 'DMSans_500Medium' }}
+              >
+                {tab.label}
+              </AppText>
+            </Pressable>
+          </Animated.View>
         );
       })}
     </View>
@@ -80,13 +127,26 @@ const styles = StyleSheet.create({
     shadowRadius: 14,
     shadowOffset: { width: 0, height: -4 },
     elevation: 12,
+    overflow: 'hidden',
+  },
+  indicator: {
+    position: 'absolute',
+    top: 6,
+    bottom: 6,
+    borderRadius: 18,
+    marginHorizontal: 4,
   },
   tab: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  pressable: {
+    alignItems: 'center',
+    justifyContent: 'center',
     gap: 2,
     paddingVertical: 2,
+    width: '100%',
   },
   iconPill: {
     width: 48,

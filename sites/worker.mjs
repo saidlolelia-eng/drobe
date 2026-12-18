@@ -423,11 +423,11 @@ export default {
           provider: 'Google Gemini',
           textModel,
           visionModel,
-          version: '1.2.0',
+          version: '1.2.1',
         });
       }
       if (url.pathname === '/api/health' && request.method === 'GET') {
-        return json({ ok: true, service: 'drobe-ai-proxy', version: '1.2.0', aiConfigured: Boolean((env.GEMINI_API_KEY || '').trim()) });
+        return json({ ok: true, service: 'drobe-ai-proxy', version: '1.2.1', aiConfigured: Boolean((env.GEMINI_API_KEY || '').trim()) });
       }
       if (url.pathname === '/api/ai/analyze-clothing' && request.method === 'POST') {
         return await handleAnalyzeClothing(request, env);

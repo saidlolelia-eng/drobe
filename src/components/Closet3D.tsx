@@ -8,7 +8,12 @@ import { AppText } from './AppText';
 import { Button } from './Button';
 import { EmptyState } from './EmptyState';
 import { GarmentImage } from './GarmentImage';
-import { mapClosetItemsToNodes, nodePosition, hasCloset3DSupport } from '../lib/closetData';
+import {
+  hasCloset3DSupport,
+  isHangingItem,
+  layoutCloset3D,
+  type Closet3DPlacement,
+} from '../lib/closetData';
 import { isTap, type PointerPoint } from '../lib/dragTap';
 import { playTick, playSelect } from '../lib/sounds';
 
@@ -18,22 +23,25 @@ interface Closet3DProps {
   onAdd: () => void;
 }
 
-const CARD_W = 96;
-const CARD_H = 128;
-const RADIUS = 150;
+const W = 300;
+const H = 400;
+const D = 190;
 
 export function Closet3D({ items, onSelectItem, onAdd }: Closet3DProps) {
   const { colors, dark } = useTheme();
-  const nodes = useMemo(() => mapClosetItemsToNodes(items), [items]);
-  const [rotY, setRotY] = useState(0);
-  const [rotX, setRotX] = useState(-8);
+  const layout = useMemo(() => layoutCloset3D(items), [items]);
+  const [rotY, setRotY] = useState(-18);
+  const [rotX, setRotX] = useState(-10);
+  const [zoom, setZoom] = useState(1);
   const [dragging, setDragging] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [hintVisible, setHintVisible] = useState(true);
 
   const dragStart = useRef<PointerPoint | null>(null);
   const lastMove = useRef<PointerPoint | null>(null);
   const velocity = useRef({ x: 0, y: 0 });
   const momentumRef = useRef<number | null>(null);
+  const tapItemId = useRef<string | null>(null);
 
   const stopMomentum = () => {
     if (momentumRef.current !== null) {
@@ -47,14 +55,14 @@ export function Closet3D({ items, onSelectItem, onAdd }: Closet3DProps) {
     let vy = velocity.current.x;
     let vx = velocity.current.y;
     const step = () => {
-      vy *= 0.92;
-      vx *= 0.92;
-      if (Math.abs(vy) < 0.05 && Math.abs(vx) < 0.05) {
+      vy *= 0.9;
+      vx *= 0.9;
+      if (Math.abs(vy) < 0.04 && Math.abs(vx) < 0.04) {
         momentumRef.current = null;
         return;
       }
       setRotY((r) => r + vy);
-      setRotX((r) => Math.max(-35, Math.min(35, r + vx)));
+      setRotX((r) => Math.max(-28, Math.min(24, r + vx)));
       momentumRef.current = requestAnimationFrame(step);
     };
     momentumRef.current = requestAnimationFrame(step);
@@ -64,7 +72,7 @@ export function Closet3D({ items, onSelectItem, onAdd }: Closet3DProps) {
     if (dragging) return;
     let raf = 0;
     const loop = () => {
-      setRotY((r) => r + 0.18);
+      setRotY((r) => r + 0.12);
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
@@ -72,40 +80,68 @@ export function Closet3D({ items, onSelectItem, onAdd }: Closet3DProps) {
   }, [dragging]);
 
   useEffect(() => {
-    return () => stopMomentum();
+    const timer = setTimeout(() => setHintVisible(false), 4200);
+    return () => clearTimeout(timer);
   }, []);
+
+  useEffect(() => () => stopMomentum(), []);
+
+  const pointFromEvent = (e: any): PointerPoint => ({
+    x: e.clientX ?? e.touches?.[0]?.clientX ?? e.changedTouches?.[0]?.clientX ?? lastMove.current?.x ?? 0,
+    y: e.clientY ?? e.touches?.[0]?.clientY ?? e.changedTouches?.[0]?.clientY ?? lastMove.current?.y ?? 0,
+    t: Date.now(),
+  });
+
+  const itemIdFromTarget = (target: any): string | null => {
+    let node = target;
+    while (node && node !== document.body) {
+      if (node.dataset && node.dataset.closetItem) return String(node.dataset.closetItem);
+      node = node.parentNode;
+    }
+    return null;
+  };
 
   const handlePointerDown = (e: any) => {
     stopMomentum();
     setDragging(true);
-    const pt: PointerPoint = { x: e.clientX ?? e.touches?.[0]?.clientX ?? 0, y: e.clientY ?? e.touches?.[0]?.clientY ?? 0, t: Date.now() };
+    const pt = pointFromEvent(e);
     dragStart.current = pt;
     lastMove.current = pt;
     velocity.current = { x: 0, y: 0 };
+    tapItemId.current = itemIdFromTarget(e.target);
   };
 
   const handlePointerMove = (e: any) => {
     if (!dragging) return;
-    const pt: PointerPoint = { x: e.clientX ?? e.touches?.[0]?.clientX ?? 0, y: e.clientY ?? e.touches?.[0]?.clientY ?? 0, t: Date.now() };
+    const pt = pointFromEvent(e);
     const prev = lastMove.current;
     if (prev) {
       const dx = pt.x - prev.x;
       const dy = pt.y - prev.y;
-      setRotY((r) => r + dx * 0.6);
-      setRotX((r) => Math.max(-35, Math.min(35, r + dy * 0.4)));
-      velocity.current = { x: dx * 0.6, y: dy * 0.4 };
+      setRotY((r) => r + dx * 0.55);
+      setRotX((r) => Math.max(-28, Math.min(24, r + dy * 0.35)));
+      velocity.current = { x: dx * 0.55, y: dy * 0.35 };
     }
     lastMove.current = pt;
   };
 
   const handlePointerUp = (e: any) => {
     const start = dragStart.current;
-    const pt: PointerPoint = { x: e.clientX ?? (e.changedTouches?.[0]?.clientX ?? lastMove.current?.x ?? 0), y: e.clientY ?? (e.changedTouches?.[0]?.clientY ?? lastMove.current?.y ?? 0), t: Date.now() };
+    const pt = pointFromEvent(e);
     const wasTap = start ? isTap(start, pt) : false;
+    const itemId = tapItemId.current;
     setDragging(false);
-    if (wasTap) {
-      // tap on empty area: nothing
+    if (wasTap && itemId) {
+      const placement = layout.placements.find((p) => p.id === itemId);
+      if (placement) {
+        playTick();
+        setSelectedId(itemId);
+        playSelect();
+        onSelectItem(placement.item);
+      }
     }
+    dragStart.current = null;
+    tapItemId.current = null;
     startMomentum();
   };
 
@@ -113,7 +149,7 @@ export function Closet3D({ items, onSelectItem, onAdd }: Closet3DProps) {
     return (
       <View style={{ padding: 24 }}>
         <AppText variant="body" color={colors.textSecondary} align="center">
-          3D closet is available in the web version.
+          The 3D closet is available in the web version.
         </AppText>
       </View>
     );
@@ -133,7 +169,7 @@ export function Closet3D({ items, onSelectItem, onAdd }: Closet3DProps) {
     return (
       <EmptyState
         title="Your 3D closet is empty"
-        message="Add clothes to see them arranged in 3D."
+        message="Add clothes to see them hanging in your 3D closet."
         actionLabel="Add clothing"
         actionIcon="camera-outline"
         onAction={onAdd}
@@ -141,19 +177,15 @@ export function Closet3D({ items, onSelectItem, onAdd }: Closet3DProps) {
     );
   }
 
-  const handleCardTap = (item: ClothingItem) => {
-    playTick();
-    setSelectedId(item.id);
-    playSelect();
-    onSelectItem(item);
-  };
-
-  // Render as HTML for full 3D transform support.
   const h = React.createElement;
+  const wood = dark ? '#3a2f24' : '#8b6f4e';
+  const woodDark = dark ? '#2a2118' : '#6f583d';
+  const interior = dark ? '#1a1611' : '#f3ecdf';
+  const rod = dark ? '#9a9a9a' : '#c9c9c9';
 
   const containerStyle: any = {
     width: '100%',
-    minHeight: 340,
+    minHeight: 360,
     borderRadius: 16,
     overflow: 'hidden',
     position: 'relative',
@@ -165,56 +197,89 @@ export function Closet3D({ items, onSelectItem, onAdd }: Closet3DProps) {
 
   const stageStyle: any = {
     width: '100%',
-    height: 320,
-    perspective: '900px',
+    height: 360,
+    perspective: '1100px',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
   };
 
-  const ringStyle: any = {
+  const cabinetStyle: any = {
     position: 'relative',
-    width: 1,
-    height: 1,
+    width: W,
+    height: H,
     transformStyle: 'preserve-3d',
-    transform: `rotateX(${rotX}deg) rotateY(${rotY}deg)`,
+    transform: `rotateX(${rotX}deg) rotateY(${rotY}deg) scale(${zoom})`,
+    transition: dragging ? 'none' : 'transform 0.08s linear',
   };
 
-  const cardNodes = nodes.map((node) => {
-    const pos = nodePosition(node.angle, RADIUS);
-    const counter = -rotY;
-    const isSelected = selectedId === node.id;
+  const panel = (style: any) => ({ position: 'absolute', transformStyle: 'preserve-3d', ...style });
+
+  const panels = [
+    h('div', { key: 'back', style: panel({ width: W, height: H, background: woodDark, transform: `translateZ(${-D / 2}px)`, borderRadius: 8, boxShadow: dark ? 'none' : 'inset 0 0 40px rgba(0,0,0,0.12)' }) }),
+    h('div', { key: 'left', style: panel({ width: D, height: H, background: wood, transform: `translateX(${-W / 2}px) rotateY(-90deg)`, transformOrigin: 'center', borderRadius: 8 }) }),
+    h('div', { key: 'right', style: panel({ width: D, height: H, background: wood, transform: `translateX(${W / 2}px) rotateY(90deg)`, transformOrigin: 'center', borderRadius: 8 }) }),
+    h('div', { key: 'top', style: panel({ width: W, height: D, background: woodDark, transform: `translateY(${-H / 2}px) rotateX(90deg)`, transformOrigin: 'center', borderRadius: 8 }) }),
+    h('div', { key: 'floor', style: panel({ width: W, height: D, background: interior, transform: `translateY(${H / 2}px) rotateX(90deg)`, transformOrigin: 'center', borderRadius: 8 }) }),
+    h('div', { key: 'backInterior', style: panel({ width: W - 20, height: H - 20, background: interior, transform: `translateZ(${-D / 2 + 2}px)`, borderRadius: 6, opacity: 0.95 }) }),
+  ];
+
+  const rodEl = h('div', {
+    key: 'rod',
+    style: panel({ width: W - 40, height: 6, background: rod, transform: `translateY(${-H / 2 + 52}px) translateZ(0px)`, borderRadius: 3 }),
+  });
+
+  const shelfYs = Array.from(new Set(layout.placements.filter((p) => p.slot === 'shelf').map((p) => p.y)));
+  const shelves = shelfYs.map((y, i) =>
+    h('div', {
+      key: `shelf-${i}`,
+      style: panel({ width: W - 30, height: D - 30, background: dark ? '#2b241b' : '#e3d7c2', transform: `translateY(${y + 24}px) rotateX(90deg)`, transformOrigin: 'center', borderRadius: 4, opacity: 0.9 }),
+    }),
+  );
+
+  const doors = [
+    h('div', { key: 'doorLeft', style: panel({ width: W / 2 - 4, height: H - 8, background: wood, transform: `translateX(${-W / 4 - 2}px) translateZ(${D / 2}px) rotateY(72deg)`, transformOrigin: 'left center', borderRadius: 8, opacity: 0.92 }) }),
+    h('div', { key: 'doorRight', style: panel({ width: W / 2 - 4, height: H - 8, background: wood, transform: `translateX(${W / 4 + 2}px) translateZ(${D / 2}px) rotateY(-72deg)`, transformOrigin: 'right center', borderRadius: 8, opacity: 0.92 }) }),
+  ];
+
+  const garmentNodes = layout.placements.map((placement: Closet3DPlacement) => {
+    const isSelected = selectedId === placement.id;
+    const hanging = placement.slot === 'hanging';
+    const cardW = hanging ? 54 : 62;
+    const cardH = hanging ? 74 : 52;
     const cardStyle: any = {
       position: 'absolute',
-      width: CARD_W,
-      height: CARD_H,
-      marginLeft: -CARD_W / 2,
-      marginTop: -CARD_H / 2,
+      width: cardW,
+      height: cardH,
+      marginLeft: -cardW / 2,
+      marginTop: -cardH / 2,
       transformStyle: 'preserve-3d',
-      transform: `translateX(${pos.x}px) translateZ(${pos.z}px) rotateY(${counter}deg)`,
-      transition: dragging ? 'none' : 'transform 0.05s linear',
+      transform: `translateX(${placement.x}px) translateY(${placement.y}px) translateZ(${placement.z}px)`,
+      transition: dragging ? 'none' : 'transform 0.08s linear',
     };
     const innerStyle: any = {
       width: '100%',
       height: '100%',
-      borderRadius: 12,
+      borderRadius: 8,
       border: `1px solid ${isSelected ? colors.accentDeep : colors.border}`,
       borderWidth: isSelected ? 2 : 1,
       background: colors.surface,
       overflow: 'hidden',
-      boxShadow: dark ? 'none' : '0 4px 12px rgba(0,0,0,0.08)',
+      boxShadow: dark ? 'none' : '0 4px 10px rgba(0,0,0,0.12)',
     };
+    const imgEl =
+      placement.item.imageUri && !placement.item.imageUri.startsWith('demo:')
+        ? h('img', { src: placement.item.imageUri, alt: placement.item.name, style: { width: '100%', height: hanging ? 52 : 34, objectFit: 'cover', display: 'block' } })
+        : h('div', { style: { width: '100%', height: hanging ? 52 : 34, background: placement.item.colorHex, display: 'flex', alignItems: 'center', justifyContent: 'center' } }, h('span', { style: { color: '#fff', fontSize: 18 } }, '👕'));
     return h(
       'div',
-      { key: node.id, style: cardStyle, onClick: () => handleCardTap(node.item) },
+      { key: placement.id, 'data-closet-item': placement.id, style: cardStyle },
       h(
         'div',
         { style: innerStyle },
-        node.item.imageUri && !node.item.imageUri.startsWith('demo:')
-          ? h('img', { src: node.item.imageUri, alt: node.item.name, style: { width: '100%', height: 92, objectFit: 'cover', display: 'block' } })
-          : h('div', { style: { width: '100%', height: 92, background: node.item.colorHex, display: 'flex', alignItems: 'center', justifyContent: 'center' } }, h('span', { style: { color: '#fff', fontSize: 24 } }, '👕')),
-        h('div', { style: { padding: 6 } }, h('div', { style: { fontSize: 10, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, node.item.name)),
+        imgEl,
+        h('div', { style: { padding: 4 } }, h('div', { style: { fontSize: 9, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: dark ? '#f3f1f7' : '#222222' } }, placement.item.name)),
       ),
     );
   });
@@ -232,15 +297,45 @@ export function Closet3D({ items, onSelectItem, onAdd }: Closet3DProps) {
         onTouchEnd={handlePointerUp}
       >
         <div style={stageStyle}>
-          <div style={ringStyle}>{cardNodes}</div>
+          <div style={cabinetStyle}>
+            {panels}
+            {shelves}
+            {rodEl}
+            {garmentNodes}
+            {doors}
+          </div>
         </div>
+        {hintVisible ? (
+          <div style={{ position: 'absolute', left: 0, right: 0, bottom: 10, display: 'flex', justifyContent: 'center', pointerEvents: 'none' }}>
+            <span style={{ fontSize: 11, color: dark ? '#aca7b7' : '#6d6876', background: dark ? 'rgba(0,0,0,0.35)' : 'rgba(255,255,255,0.7)', padding: '4px 10px', borderRadius: 999 }}>
+              Drag to look around · tap a piece for info
+            </span>
+          </div>
+        ) : null}
       </div>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, justifyContent: 'center', paddingVertical: 8 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, justifyContent: 'center', paddingVertical: 8 }}>
+        <Pressable onPress={() => setZoom((z) => Math.min(1.6, z + 0.15))} style={({ pressed }) => [styles.zoomBtn, { opacity: pressed ? 0.7 : 1 }]}>
+          <Ionicons name="add" size={16} color={colors.text} />
+        </Pressable>
+        <Pressable onPress={() => setZoom((z) => Math.max(0.7, z - 0.15))} style={({ pressed }) => [styles.zoomBtn, { opacity: pressed ? 0.7 : 1 }]}>
+          <Ionicons name="remove" size={16} color={colors.text} />
+        </Pressable>
         <Ionicons name="hand-left-outline" size={14} color={colors.textMuted} />
         <AppText variant="caption" color={colors.textMuted}>
-          Drag to rotate · tap a piece for info
+          Drag to look around · tap a piece for info
         </AppText>
       </View>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  zoomBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(127,127,127,0.12)',
+  },
+});

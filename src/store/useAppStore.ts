@@ -11,6 +11,7 @@ import type {
   Profile,
   ThemePreference,
   ToastState,
+  ClosetViewMode,
 } from '../types';
 import { loadPersistedState, savePersistedState, clearPersistedState } from '../lib/storage';
 import { fetchAiStatus } from '../lib/ai';
@@ -36,6 +37,7 @@ function defaultData(): PersistedState {
     seededDemo: false,
     installPromptDismissed: false,
     closet3DView: false,
+    closetViewMode: 'grid',
     soundEnabled: true,
   };
 }
@@ -50,7 +52,8 @@ function snapshotOf(state: AppStore): PersistedState {
     chat: state.chat,
     seededDemo: state.seededDemo,
     installPromptDismissed: state.installPromptDismissed,
-    closet3DView: state.closet3DView,
+    closet3DView: state.closetViewMode !== 'grid',
+    closetViewMode: state.closetViewMode,
     soundEnabled: state.soundEnabled,
   };
 }
@@ -74,6 +77,10 @@ function normalizePersisted(raw: Partial<PersistedState> | null): PersistedState
     seededDemo: Boolean(raw.seededDemo),
     installPromptDismissed: Boolean(raw.installPromptDismissed),
     closet3DView: Boolean(raw.closet3DView),
+    closetViewMode: ((): ClosetViewMode => {
+      if (raw.closetViewMode === 'grid' || raw.closetViewMode === 'slider' || raw.closetViewMode === 'closet3d') return raw.closetViewMode;
+      return raw.closet3DView ? 'slider' : 'grid';
+    })(),
     soundEnabled: normalizeSoundEnabled(raw.soundEnabled),
   };
 }
@@ -115,6 +122,8 @@ export interface AppStore extends PersistedState {
   hideToast: () => void;
   openInstallGuide: (auto?: boolean) => void;
   closeInstallGuide: () => void;
+  closetViewMode: ClosetViewMode;
+  setClosetViewMode: (value: ClosetViewMode) => void;
   setCloset3DView: (value: boolean) => void;
   setSoundEnabled: (value: boolean) => void;
 }
@@ -365,8 +374,13 @@ export const useAppStore = create<AppStore>((set, get) => ({
     queuePersist(get, set);
   },
 
+  setClosetViewMode: (value) => {
+    set({ closetViewMode: value, closet3DView: value !== 'grid' });
+    queuePersist(get, set);
+  },
+
   setCloset3DView: (value) => {
-    set({ closet3DView: value });
+    set({ closet3DView: value, closetViewMode: value ? 'slider' : 'grid' });
     queuePersist(get, set);
   },
 

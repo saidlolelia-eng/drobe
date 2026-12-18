@@ -44,6 +44,9 @@ export type Weather = 'Warm' | 'Mild' | 'Cool' | 'Cold' | 'Rainy';
 
 export type ThemePreference = 'system' | 'light' | 'dark';
 
+export type ClosetViewMode = 'grid' | 'slider' | 'closet3d';
+export type ClosetMode = ClosetViewMode;
+
 export type OutfitSlot = 'top' | 'bottom' | 'outer' | 'shoes' | 'accessory' | 'dress';
 
 export interface ClothingItem {
@@ -147,6 +150,7 @@ export interface PersistedState {
   seededDemo: boolean;
   installPromptDismissed: boolean;
   closet3DView?: boolean;
+  closetViewMode: ClosetViewMode;
   soundEnabled?: boolean;
 }
 

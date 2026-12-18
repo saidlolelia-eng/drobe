@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { ClothingItem } from '../src/types';
-import { mapClosetItemsToNodes, nodePosition } from '../src/lib/closetData';
+import { mapClosetItemsToNodes, nodePosition, layoutCloset3D, isHangingItem } from '../src/lib/closetData';
 import { isTap, isDrag, pointerDistance } from '../src/lib/dragTap';
 import { APP_VERSION } from '../src/lib/constants';
 
@@ -67,8 +67,19 @@ test('drag vs tap: slow press is not a tap', () => {
   assert.equal(isTap(start, end), false);
 });
 
-test('version is 1.2.0', () => {
-  assert.equal(APP_VERSION, '1.2.0');
+test('version is 1.2.1', () => {
+  assert.equal(APP_VERSION, '1.2.1');
+});
+
+test('3d closet places every item', () => {
+  const items = [item('a'), item('b')];
+  items[1].category = 'Shoes';
+  const layout = layoutCloset3D(items);
+  assert.equal(layout.placements.length, 2);
+  assert.equal(layout.hanging.length, 1);
+  assert.equal(layout.shelves.length, 1);
+  assert.equal(isHangingItem(items[0]), true);
+  assert.equal(isHangingItem(items[1]), false);
 });
 
 test('pointer distance', () => {
