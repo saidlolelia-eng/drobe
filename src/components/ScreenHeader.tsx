@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme';
 import { AppText } from './AppText';
+import { InstallButton } from './InstallButton';
 
 interface ScreenHeaderProps {
   title?: string;
@@ -36,7 +37,10 @@ export function ScreenHeader({ title, subtitle, eyebrow, onBack, right, large = 
         <AppText variant="title" numberOfLines={1} style={styles.stackTitle}>
           {title ?? ''}
         </AppText>
-        <View style={styles.stackRight}>{right}</View>
+        <View style={styles.stackRight}>
+          <InstallButton compact />
+          {right}
+        </View>
       </View>
     );
   }
@@ -56,7 +60,10 @@ export function ScreenHeader({ title, subtitle, eyebrow, onBack, right, large = 
             </AppText>
           ) : null}
         </View>
-        {right ? <View style={styles.rightRow}>{right}</View> : null}
+        <View style={styles.rightRow}>
+          <InstallButton compact />
+          {right}
+        </View>
       </View>
       {subtitle ? (
         <AppText variant="body" color={colors.textSecondary} style={{ marginTop: 4 }}>

@@ -18,6 +18,7 @@ import { ASSISTANT_NAME } from '../lib/constants';
 import { chatWithDrobey } from '../lib/ai';
 import { AiSetupSheet } from '../components/AiSetupSheet';
 import { AppText } from '../components/AppText';
+import { InstallButton } from '../components/InstallButton';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { DrobeyMascot } from '../components/DrobeyMascot';
 import { SettingsSheet } from '../components/SettingsSheet';
@@ -157,6 +158,7 @@ export function DrobeyScreen() {
         >
           <Ionicons name="trash-outline" size={18} color={colors.textSecondary} />
         </Pressable>
+        <InstallButton compact />
         <Pressable
           testID="drobey-settings"
           accessibilityRole="button"
