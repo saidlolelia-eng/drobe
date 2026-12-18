@@ -1,0 +1,206 @@
+import { useEffect, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useAppStore } from '../store/useAppStore';
+import { useTheme } from '../theme';
+import type { ThemePreference } from '../types';
+import { APP_VERSION } from '../lib/constants';
+import { AppText } from './AppText';
+import { Button } from './Button';
+import { ConfirmDialog } from './ConfirmDialog';
+import { InputField } from './InputField';
+import { Sheet } from './Sheet';
+
+interface SettingsSheetProps {
+  visible: boolean;
+  onClose: () => void;
+  onOpenAiSetup?: () => void;
+}
+
+const THEME_OPTIONS: Array<{ key: ThemePreference; label: string; icon: keyof typeof Ionicons.glyphMap }> = [
+  { key: 'system', label: 'System', icon: 'phone-portrait-outline' },
+  { key: 'light', label: 'Light', icon: 'sunny-outline' },
+  { key: 'dark', label: 'Dark', icon: 'moon-outline' },
+];
+
+export function SettingsSheet({ visible, onClose, onOpenAiSetup }: SettingsSheetProps) {
+  const { colors } = useTheme();
+  const profile = useAppStore((s) => s.profile);
+  const aiStatus = useAppStore((s) => s.aiStatus);
+  const items = useAppStore((s) => s.items);
+  const outfits = useAppStore((s) => s.outfits);
+  const plans = useAppStore((s) => s.plans);
+  const setProfileName = useAppStore((s) => s.setProfileName);
+  const setThemePreference = useAppStore((s) => s.setThemePreference);
+  const resetApp = useAppStore((s) => s.resetApp);
+  const refreshAiStatus = useAppStore((s) => s.refreshAiStatus);
+  const showToast = useAppStore((s) => s.showToast);
+
+  const [name, setName] = useState(profile.name);
+  const [confirmReset, setConfirmReset] = useState(false);
+
+  useEffect(() => {
+    if (visible) {
+      setName(profile.name);
+      void refreshAiStatus();
+    }
+  }, [visible, profile.name, refreshAiStatus]);
+
+  const saveName = () => {
+    setProfileName(name);
+    showToast('Your name has been updated.', 'success');
+  };
+
+  const doReset = async () => {
+    setConfirmReset(false);
+    await resetApp();
+    onClose();
+  };
+
+  return (
+    <>
+      <Sheet visible={visible} onClose={onClose} title="Settings" subtitle="Make Drobe feel like yours.">
+        <View style={styles.section}>
+          <AppText variant="label" color={colors.textSecondary}>
+            YOUR NAME
+          </AppText>
+          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
+            <View style={{ flex: 1 }}>
+              <InputField value={name} onChangeText={setName} placeholder="What should Drobey call you?" maxLength={30} autoCapitalize="words" />
+            </View>
+            <Button label="Save" size="md" fullWidth={false} onPress={saveName} />
+          </View>
+        </View>
+
+        <View style={styles.section}>
+          <AppText variant="label" color={colors.textSecondary}>
+            APPEARANCE
+          </AppText>
+          <View style={styles.themeRow}>
+            {THEME_OPTIONS.map((option) => {
+              const selected = profile.theme === option.key;
+              return (
+                <Pressable
+                  key={option.key}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  onPress={() => setThemePreference(option.key)}
+                  style={[
+                    styles.themeOption,
+                    {
+                      backgroundColor: selected ? colors.primary : colors.inputBg,
+                      borderColor: selected ? colors.primary : colors.border,
+                    },
+                  ]}
+                >
+                  <Ionicons name={option.icon} size={18} color={selected ? colors.onPrimary : colors.textSecondary} />
+                  <AppText variant="smallMedium" color={selected ? colors.onPrimary : colors.text}>
+                    {option.label}
+                  </AppText>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+
+        <View style={styles.section}>
+          <AppText variant="label" color={colors.textSecondary}>
+            DROBEY AI
+          </AppText>
+          <View style={[styles.aiRow, { backgroundColor: aiStatus.configured ? colors.successSoft : colors.secondaryBg, borderColor: colors.border }]}>
+            <View style={[styles.aiDot, { backgroundColor: aiStatus.configured ? colors.success : aiStatus.reachable ? colors.warning : colors.danger }]} />
+            <View style={{ flex: 1 }}>
+              <AppText variant="subtitle">
+                {aiStatus.configured ? 'Connected' : aiStatus.reachable ? 'Needs an API key' : 'Styling server offline'}
+              </AppText>
+              <AppText variant="small" color={colors.textSecondary}>
+                {aiStatus.configured
+                  ? `${aiStatus.provider ?? 'AI provider'} · ${aiStatus.textModel ?? 'ready'}`
+                  : aiStatus.configured === false && aiStatus.reachable
+                    ? 'Photo analysis, chat and AI outfit picks are off until a key is set.'
+                    : 'Start the server to check its status.'}
+              </AppText>
+            </View>
+            {onOpenAiSetup ? (
+              <Button label="Set up" size="sm" variant="secondary" fullWidth={false} onPress={onOpenAiSetup} />
+            ) : null}
+          </View>
+        </View>
+
+        <View style={styles.section}>
+          <AppText variant="label" color={colors.textSecondary}>
+            YOUR DATA
+          </AppText>
+          <View style={[styles.dataCard, { backgroundColor: colors.secondaryBg, borderColor: colors.border }]}>
+            <Ionicons name="phone-portrait-outline" size={20} color={colors.accentDeep} />
+            <AppText variant="small" color={colors.textSecondary} style={{ flex: 1 }}>
+              {items.length} pieces, {outfits.length} outfits and {plans.length} planned {plans.length === 1 ? 'day' : 'days'} are stored on this device only.
+            </AppText>
+          </View>
+          <Button
+            label="Reset Drobe"
+            icon="refresh-outline"
+            variant="outline"
+            labelColor={colors.danger}
+            onPress={() => setConfirmReset(true)}
+            testID="settings-reset"
+          />
+          <AppText variant="caption" color={colors.textMuted} align="center">
+            Drobe v{APP_VERSION} · Your wardrobe. Reimagined.
+          </AppText>
+        </View>
+      </Sheet>
+
+      <ConfirmDialog
+        visible={confirmReset}
+        title="Reset Drobe?"
+        message="This erases your closet, outfits, plans and chat from this device, then starts onboarding again. It cannot be undone."
+        confirmLabel="Erase everything"
+        icon="warning-outline"
+        onConfirm={() => void doReset()}
+        onCancel={() => setConfirmReset(false)}
+      />
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  section: {
+    gap: 10,
+  },
+  themeRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  themeOption: {
+    flex: 1,
+    height: 46,
+    borderRadius: 15,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  aiRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderRadius: 18,
+    borderWidth: 1,
+    padding: 13,
+  },
+  aiDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+  },
+  dataCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderRadius: 16,
+    borderWidth: 1,
+    padding: 13,
+  },
+});

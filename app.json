@@ -1,25 +1,54 @@
 {
   "expo": {
-    "name": "drobe-tmp",
-    "slug": "drobe-tmp",
+    "name": "Drobe",
+    "slug": "drobe",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "scheme": "drobe",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#111111"
+    },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.drobe.app",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Drobe uses your camera to photograph clothing for your digital closet.",
+        "NSPhotoLibraryUsageDescription": "Drobe lets you choose clothing photos from your library."
+      }
     },
     "android": {
+      "package": "com.drobe.app",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#111111",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
+      "permissions": ["CAMERA"],
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png"
-    }
+      "bundler": "metro",
+      "favicon": "./assets/favicon.png",
+      "name": "Drobe",
+      "shortName": "Drobe",
+      "themeColor": "#111111",
+      "backgroundColor": "#FFFFFF"
+    },
+    "plugins": [
+      "expo-font",
+      "expo-sqlite",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Drobe needs access to your photos so you can add clothing to your digital closet.",
+          "cameraPermission": "Drobe needs access to your camera so you can photograph clothing for your digital closet."
+        }
+      ]
+    ]
   }
 }

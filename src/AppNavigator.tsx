@@ -1,0 +1,63 @@
+import { useEffect } from 'react';
+import { BackHandler, Platform, StyleSheet, View } from 'react-native';
+import { useNavigation } from './navigation';
+import { BottomNav } from './components/BottomNav';
+import { HomeScreen } from './screens/HomeScreen';
+import { ClosetScreen } from './screens/ClosetScreen';
+import { OutfitsScreen } from './screens/OutfitsScreen';
+import { CalendarScreen } from './screens/CalendarScreen';
+import { DrobeyScreen } from './screens/DrobeyScreen';
+import { ItemDetailScreen } from './screens/ItemDetailScreen';
+import { AddItemScreen } from './screens/AddItemScreen';
+import { OutfitDetailScreen } from './screens/OutfitDetailScreen';
+import { OutfitBuilderScreen } from './screens/OutfitBuilderScreen';
+import { useTheme } from './theme';
+
+export function AppNavigator() {
+  const { route, tab, stack, navigateTab, back } = useNavigation();
+  const { colors } = useTheme();
+
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (stack.length > 1) {
+        back();
+        return true;
+      }
+      if (tab !== 'home') {
+        navigateTab('home');
+        return true;
+      }
+      return false;
+    });
+    return () => sub.remove();
+  }, [stack.length, tab, back, navigateTab]);
+
+  if (route.name !== 'tabs') {
+    let content = null;
+    if (route.name === 'item-detail') content = <ItemDetailScreen itemId={route.itemId} />;
+    else if (route.name === 'add-item') content = <AddItemScreen />;
+    else if (route.name === 'edit-item') content = <AddItemScreen editItemId={route.itemId} />;
+    else if (route.name === 'outfit-detail') content = <OutfitDetailScreen outfitId={route.outfitId} />;
+    else if (route.name === 'outfit-builder') content = <OutfitBuilderScreen outfitId={route.outfitId} />;
+    return <View style={[styles.flex, { backgroundColor: colors.background }]}>{content}</View>;
+  }
+
+  let tabContent = null;
+  if (tab === 'home') tabContent = <HomeScreen />;
+  else if (tab === 'closet') tabContent = <ClosetScreen />;
+  else if (tab === 'outfits') tabContent = <OutfitsScreen />;
+  else if (tab === 'calendar') tabContent = <CalendarScreen />;
+  else tabContent = <DrobeyScreen />;
+
+  return (
+    <View style={[styles.flex, { backgroundColor: colors.background }]}>
+      <View style={styles.flex}>{tabContent}</View>
+      <BottomNav active={tab} onChange={(next) => navigateTab(next)} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+});
