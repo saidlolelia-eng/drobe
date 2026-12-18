@@ -27,9 +27,8 @@ jobs:
       - name: Build web app
         run: npm run build:web
         env:
-          # Project site URL: https://saidlolelia-eng.github.io/drobe/
-          # When the custom domain is live, change this to an empty value and push.
-          DROBE_BASE_URL: /drobe
+          # Custom domain: https://drobe.js.org/
+          DROBE_BASE_URL: ""
           # Freebuff Sites deployment hosts the Drobe AI API (Gemini key stays there).
           DROBE_PUBLIC_API_URL: https://drobe-4oqc7l.freebuff.site
       - uses: actions/configure-pages@v5
