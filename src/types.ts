@@ -145,6 +145,7 @@ export interface PersistedState {
   plans: Plan[];
   chat: ChatMessage[];
   seededDemo: boolean;
+  installPromptDismissed: boolean;
 }
 
 export interface AiStatus {

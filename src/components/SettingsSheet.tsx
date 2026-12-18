@@ -35,6 +35,7 @@ export function SettingsSheet({ visible, onClose, onOpenAiSetup }: SettingsSheet
   const resetApp = useAppStore((s) => s.resetApp);
   const refreshAiStatus = useAppStore((s) => s.refreshAiStatus);
   const showToast = useAppStore((s) => s.showToast);
+  const openInstallGuide = useAppStore((s) => s.openInstallGuide);
 
   const [name, setName] = useState(profile.name);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -55,6 +56,11 @@ export function SettingsSheet({ visible, onClose, onOpenAiSetup }: SettingsSheet
     setConfirmReset(false);
     await resetApp();
     onClose();
+  };
+
+  const openInstall = () => {
+    onClose();
+    setTimeout(() => openInstallGuide(false), 320);
   };
 
   return (
@@ -101,6 +107,33 @@ export function SettingsSheet({ visible, onClose, onOpenAiSetup }: SettingsSheet
               );
             })}
           </View>
+        </View>
+
+        <View style={styles.section}>
+          <AppText variant="label" color={colors.textSecondary}>
+            APP
+          </AppText>
+          <Pressable
+            testID="settings-install"
+            accessibilityRole="button"
+            accessibilityLabel="Add Drobe to your home screen"
+            onPress={openInstall}
+            style={({ pressed }) => [
+              styles.installRow,
+              { backgroundColor: colors.accentSoft, borderColor: colors.border, opacity: pressed ? 0.8 : 1 },
+            ]}
+          >
+            <View style={[styles.installIcon, { backgroundColor: colors.accent }]}>
+              <Ionicons name="download-outline" size={18} color={colors.onAccent} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <AppText variant="subtitle">Add to home screen</AppText>
+              <AppText variant="small" color={colors.textSecondary} style={{ marginTop: 2 }}>
+                See the steps for your phone, tablet or computer.
+              </AppText>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
+          </Pressable>
         </View>
 
         <View style={styles.section}>
@@ -202,5 +235,20 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1,
     padding: 13,
+  },
+  installRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderRadius: 18,
+    borderWidth: 1,
+    padding: 13,
+  },
+  installIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

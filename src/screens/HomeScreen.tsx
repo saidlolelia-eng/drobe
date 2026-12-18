@@ -33,6 +33,7 @@ export function HomeScreen() {
   const outfits = useAppStore((s) => s.outfits);
   const plans = useAppStore((s) => s.plans);
   const setThemePreference = useAppStore((s) => s.setThemePreference);
+  const openInstallGuide = useAppStore((s) => s.openInstallGuide);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const tomorrow = tomorrowKey();
@@ -163,6 +164,29 @@ export function HomeScreen() {
           <StatCard value={outfits.length} label="Outfits" icon="albums-outline" onPress={() => navigation.navigateTab('outfits', { outfitsMode: 'saved' })} />
           <StatCard value={upcomingPlans} label="Planned" icon="calendar-outline" onPress={() => navigation.navigateTab('calendar')} />
         </View>
+
+        {/* Install app shortcut */}
+        <Pressable
+          testID="home-install"
+          accessibilityRole="button"
+          accessibilityLabel="Add Drobe to your home screen"
+          onPress={() => openInstallGuide(false)}
+          style={({ pressed }) => [
+            styles.installCard,
+            { backgroundColor: colors.accentSoft, borderColor: colors.border, opacity: pressed ? 0.8 : 1 },
+          ]}
+        >
+          <View style={[styles.installIcon, { backgroundColor: colors.accent }]}>
+            <Ionicons name="download-outline" size={18} color={colors.onAccent} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <AppText variant="smallMedium">Add Drobe to your home screen</AppText>
+            <AppText variant="small" color={colors.textSecondary} style={{ marginTop: 2 }}>
+              Use Drobe like an app. See the steps for your device.
+            </AppText>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
+        </Pressable>
 
         {/* Plan tomorrow */}
         <View style={[styles.planCard, { backgroundColor: colors.surface, borderColor: colors.border }, !dark ? shadows.card : null]}>
@@ -434,6 +458,22 @@ const styles = StyleSheet.create({
   },
   outfitHorizontal: {
     width: 228,
+  },
+  installCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderRadius: radius.xl,
+    borderWidth: 1,
+    padding: 14,
+    marginTop: 14,
+  },
+  installIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   tip: {
     flexDirection: 'row',

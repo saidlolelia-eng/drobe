@@ -33,6 +33,7 @@ function defaultData(): PersistedState {
     plans: [],
     chat: [],
     seededDemo: false,
+    installPromptDismissed: false,
   };
 }
 
@@ -45,6 +46,7 @@ function snapshotOf(state: AppStore): PersistedState {
     plans: state.plans,
     chat: state.chat,
     seededDemo: state.seededDemo,
+    installPromptDismissed: state.installPromptDismissed,
   };
 }
 
@@ -65,6 +67,7 @@ function normalizePersisted(raw: Partial<PersistedState> | null): PersistedState
     plans: Array.isArray(raw.plans) ? raw.plans : [],
     chat: Array.isArray(raw.chat) ? raw.chat.slice(-80) : [],
     seededDemo: Boolean(raw.seededDemo),
+    installPromptDismissed: Boolean(raw.installPromptDismissed),
   };
 }
 
@@ -72,6 +75,8 @@ export interface AppStore extends PersistedState {
   hydrated: boolean;
   aiStatus: AiStatus;
   toast: ToastState | null;
+  installGuideVisible: boolean;
+  installGuideAuto: boolean;
 
   hydrate: () => Promise<void>;
   refreshAiStatus: () => Promise<void>;
@@ -101,6 +106,8 @@ export interface AppStore extends PersistedState {
 
   showToast: (message: string, tone?: ToastState['tone']) => void;
   hideToast: () => void;
+  openInstallGuide: (auto?: boolean) => void;
+  closeInstallGuide: () => void;
 }
 
 let saveChain: Promise<void> = Promise.resolve();
@@ -127,6 +134,8 @@ export const useAppStore = create<AppStore>((set, get) => ({
   hydrated: false,
   aiStatus: { reachable: false, configured: false },
   toast: null,
+  installGuideVisible: false,
+  installGuideAuto: false,
 
   hydrate: async () => {
     try {
@@ -337,4 +346,13 @@ export const useAppStore = create<AppStore>((set, get) => ({
   },
 
   hideToast: () => set({ toast: null }),
+
+  openInstallGuide: (auto = false) => {
+    set({ installGuideVisible: true, installGuideAuto: auto });
+  },
+
+  closeInstallGuide: () => {
+    set({ installGuideVisible: false, installGuideAuto: false, installPromptDismissed: true });
+    queuePersist(get, set);
+  },
 }));

@@ -1,7 +1,10 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { BackHandler, Platform, StyleSheet, View } from 'react-native';
 import { useNavigation } from './navigation';
+import { useAppStore } from './store/useAppStore';
+import { isStandaloneWeb, shouldShowInstallPrompt } from './lib/installGuide';
 import { BottomNav } from './components/BottomNav';
+import { InstallGuideSheet } from './components/InstallGuideSheet';
 import { HomeScreen } from './screens/HomeScreen';
 import { ClosetScreen } from './screens/ClosetScreen';
 import { OutfitsScreen } from './screens/OutfitsScreen';
@@ -16,6 +19,23 @@ import { useTheme } from './theme';
 export function AppNavigator() {
   const { route, tab, stack, navigateTab, back } = useNavigation();
   const { colors } = useTheme();
+  const hydrated = useAppStore((s) => s.hydrated);
+  const installPromptDismissed = useAppStore((s) => s.installPromptDismissed);
+  const openInstallGuide = useAppStore((s) => s.openInstallGuide);
+  const autoPromptChecked = useRef(false);
+
+  useEffect(() => {
+    if (autoPromptChecked.current || !hydrated || installPromptDismissed) return;
+    const standalone = isStandaloneWeb();
+    if (!shouldShowInstallPrompt({ platformOS: Platform.OS, dismissed: installPromptDismissed, standalone })) return;
+    const timer = setTimeout(() => {
+      autoPromptChecked.current = true;
+      const state = useAppStore.getState();
+      if (state.installPromptDismissed || state.installGuideVisible || isStandaloneWeb()) return;
+      openInstallGuide(true);
+    }, 900);
+    return () => clearTimeout(timer);
+  }, [hydrated, installPromptDismissed, openInstallGuide]);
 
   useEffect(() => {
     if (Platform.OS !== 'android') return;
@@ -40,7 +60,12 @@ export function AppNavigator() {
     else if (route.name === 'edit-item') content = <AddItemScreen editItemId={route.itemId} />;
     else if (route.name === 'outfit-detail') content = <OutfitDetailScreen outfitId={route.outfitId} />;
     else if (route.name === 'outfit-builder') content = <OutfitBuilderScreen outfitId={route.outfitId} />;
-    return <View style={[styles.flex, { backgroundColor: colors.background }]}>{content}</View>;
+    return (
+      <View style={[styles.flex, { backgroundColor: colors.background }]}>
+        {content}
+        <InstallGuideSheet />
+      </View>
+    );
   }
 
   let tabContent = null;
@@ -54,6 +79,7 @@ export function AppNavigator() {
     <View style={[styles.flex, { backgroundColor: colors.background }]}>
       <View style={styles.flex}>{tabContent}</View>
       <BottomNav active={tab} onChange={(next) => navigateTab(next)} />
+      <InstallGuideSheet />
     </View>
   );
 }
