@@ -3,7 +3,7 @@
  */
 
 const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta';
-const DEFAULT_MODEL = 'gemini-3.8-flash';
+const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
 
 const CATEGORIES = [
   'Shirts', 'T-shirts', 'Pants', 'Jeans', 'Shorts', 'Jackets', 'Hoodies',
@@ -428,18 +428,6 @@ export default {
       }
       if (url.pathname === '/api/health' && request.method === 'GET') {
         return json({ ok: true, service: 'drobe-ai-proxy', version: '1.0.0', aiConfigured: Boolean((env.GEMINI_API_KEY || '').trim()) });
-      }
-      if (url.pathname === '/api/diag' && request.method === 'GET') {
-        const started = Date.now();
-        try {
-          const probe = await fetch(`${GEMINI_API_URL}/models`, {
-            headers: { 'x-goog-api-key': (env.GEMINI_API_KEY || '').trim() },
-          });
-          const text = await probe.text();
-          return json({ ms: Date.now() - started, status: probe.status, snippet: text.slice(0, 200) });
-        } catch (error) {
-          return json({ ms: Date.now() - started, error: String(error) });
-        }
       }
       if (url.pathname === '/api/ai/analyze-clothing' && request.method === 'POST') {
         return await handleAnalyzeClothing(request, env);

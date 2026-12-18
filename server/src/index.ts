@@ -12,7 +12,7 @@ const PORT = Number.isInteger(rawPort) && rawPort > 0 && rawPort < 65536 ? rawPo
 const HOST = process.env.HOST || '127.0.0.1';
 const GEMINI_API_KEY = (process.env.GEMINI_API_KEY || '').trim();
 const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta';
-const TEXT_MODEL = (process.env.GEMINI_TEXT_MODEL || 'gemini-3.8-flash').trim();
+const TEXT_MODEL = (process.env.GEMINI_TEXT_MODEL || 'gemini-3.5-flash-lite').trim();
 const VISION_MODEL = (process.env.GEMINI_VISION_MODEL || TEXT_MODEL).trim();
 
 const CATEGORIES = [

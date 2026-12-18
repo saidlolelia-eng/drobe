@@ -51,7 +51,7 @@ On a phone, run `npm start` and scan the QR code with Expo Go. Android emulator 
 
 Drobey AI uses Google Gemini through the `generateContent` endpoint. AI is off by default. Without a key, photo recognition and chat stay off and the app tells you so. Closet tools, manual outfits, local matching and the calendar work without AI.
 
-The default model is `gemini-3.8-flash`. It is on the Gemini free tier and accepts both text and images. `gemini-3.5-flash-lite` is another free option. You can change the model with `GEMINI_TEXT_MODEL` and `GEMINI_VISION_MODEL`.
+The default model is `gemini-3.5-flash-lite`. It is on the Gemini free tier, answers quickly, and accepts both text and images. You can change the model with `GEMINI_TEXT_MODEL` and `GEMINI_VISION_MODEL`.
 
 1. Make a free API key at Google AI Studio: <https://aistudio.google.com/apikey>. No card is needed.
 2. Copy the template:
@@ -64,8 +64,8 @@ The default model is `gemini-3.8-flash`. It is on the Gemini free tier and accep
 
    ```env
    GEMINI_API_KEY=your_key_here
-   GEMINI_TEXT_MODEL=gemini-3.8-flash
-   GEMINI_VISION_MODEL=gemini-3.8-flash
+   GEMINI_TEXT_MODEL=gemini-3.5-flash-lite
+   GEMINI_VISION_MODEL=gemini-3.5-flash-lite
    ```
 
 4. Restart the server with `npm run server`.
@@ -74,6 +74,66 @@ The default model is `gemini-3.8-flash`. It is on the Gemini free tier and accep
 The key stays in `server/.env`. It is never sent to the app or bundled in the client.
 
 If Gemini returns HTTP 429 or a quota error, Drobey shows a clear message that the Gemini free limit was reached. It does not make up an answer.
+
+## Live app, hosting and PWA
+
+| What | Where |
+| --- | --- |
+| Drobe web app (PWA) | <https://saidlolelia-eng.github.io/drobe/> |
+| Source code | <https://github.com/saidlolelia-eng/drobe> |
+| Drobey AI API (free hosted Worker) | <https://drobe-4oqc7l.freebuff.site> |
+| Requested custom domain | `https://drobe.js.org` (see steps below) |
+
+- **GitHub Pages** hosts the static web app. The workflow in `.github/workflows/pages.yml` runs `npm ci` and `npm run build:web` on every push to `main`, then deploys `dist`.
+- **Freebuff Sites** hosts the Drobey AI API and a static copy of the app. The Worker is `sites/worker.mjs`, deployed with `site-manifest.json`. The Gemini key is a Sites secret named `GEMINI_API_KEY`; it is never in the web app or the repo.
+- The Pages build gets its API address from `DROBE_PUBLIC_API_URL` in the workflow, which is written to `dist/config.js` as `window.__DROBE_API_URL__`. The Worker allows cross-origin calls.
+- The build adds a web manifest (`public/manifest.webmanifest`), `apple-touch-icon`, mobile viewport, and a generated service worker (`dist/sw.js`) that precaches the app and local assets. Closet, outfits, calendar and local matching work offline; Drobey AI needs internet.
+- To add Drobe to a phone home screen: open the live URL in Safari (iPhone) or Chrome (Android), tap **Share → Add to Home Screen** (iPhone) or the menu **→ Add to Home screen / Install app** (Android). It opens full screen with the Drobe icon and name.
+
+### Publish the app and Worker
+
+GitHub Pages deploys automatically from `main`. To redeploy the Worker after changing `sites/worker.mjs`, use Freebuff Sites with `site-manifest.json` and the production environment. To set the Gemini key again, write it to a temporary ignored file (`.gemini-secret.tmp`) and use `sites_setup` action `set_secret` with name `GEMINI_API_KEY`, then delete the temp file.
+
+For local checks:
+
+```bash
+npm run build:web   # writes dist/ with manifest, icons, sw.js and config.js
+```
+
+Set `DROBE_BASE_URL=/drobe` when building for the project path `https://saidlolelia-eng.github.io/drobe/`. Leave it empty when building for a root custom domain such as `https://drobe.js.org/`.
+
+### Claim `drobe.js.org` (Eli's steps)
+
+This repo is ready for js.org. Nobody has opened the js.org request yet.
+
+1. In `.github/workflows/pages.yml`, change `DROBE_BASE_URL: /drobe` to `DROBE_BASE_URL: ""` and commit/push to `main`. This makes the app load from the root of the custom domain. Wait for the workflow to pass.
+2. In GitHub: repo **Settings → Pages → Custom domain**, enter `drobe.js.org`, click **Save**. Keep **Enforce HTTPS** on. (A `CNAME` file is ignored when Pages deploys from a workflow, so use this setting.) GitHub will say the DNS check is pending; that is normal until js.org adds the record.
+3. Fork <https://github.com/js-org/js.org>. In your fork, edit `cnames_active.js` and add this line in alphabetical order between `"dreygur"` and `"drop"`:
+
+   ```js
+     "drobe": "saidlolelia-eng.github.io/drobe",
+   ```
+
+4. Open a pull request to `js-org/js.org` (base branch `master`) titled `drobe.js.org`. In the description, say that Drobe is a JavaScript/Expo PWA, the GitHub Pages custom domain `drobe.js.org` is set, and the site is built with a GitHub Actions workflow.
+5. Watch the PR for comments. After it is merged, js.org DNS usually goes live within 24 hours. Then open <https://drobe.js.org> and add it to your phone home screen.
+
+Note: after step 2, `https://saidlolelia-eng.github.io/drobe/` will start redirecting to `drobe.js.org`, which will not open until js.org is merged. Keep the app URL `https://drobe-4oqc7l.freebuff.site` as a working copy in the meantime.
+
+### Backup: `drobe.is-a.dev`
+
+If js.org is declined, use is-a.dev:
+
+1. Fork <https://github.com/is-a-dev/register> and add `domains/drobe.json`:
+
+   ```json
+   {
+     "owner": { "username": "saidlolelia-eng" },
+     "records": { "CNAME": "saidlolelia-eng.github.io" }
+   }
+   ```
+
+2. Open the pull request. DNS usually goes live within a few minutes after merge.
+3. In GitHub repo **Settings → Pages → Custom domain**, replace `drobe.js.org` with `drobe.is-a.dev` (keep the root build from step 1).
 
 ## Checks and tests
 
@@ -110,12 +170,24 @@ server/
   src/index.ts              Express AI proxy (key stays here)
   .env.example              Server settings template
 tests/smoke.test.ts         Logic tests
-scripts/generate-assets.mjs Rebuilds icons, mascot and demo garment art
+scripts/
+  generate-assets.mjs       Rebuilds icons, mascot and demo garment art
+  make-pwa-icons.mjs        Makes PWA icons from assets/icon.png
+  postbuild-web.mjs         Adds PWA tags, config.js and sw.js to dist/
+public/
+  manifest.webmanifest      PWA manifest
+  config.js                 Optional runtime API URL
+  icons/                    PWA and Apple touch icons
+sites/
+  worker.mjs                Freebuff Sites Worker: AI routes + static fallback
+site-manifest.json          Freebuff Sites deploy manifest
+app.config.js               Expo config with DROBE_BASE_URL base path
+.github/workflows/pages.yml GitHub Pages deploy workflow
 assets/                     App icons, mascot and demo garment images
 ```
 
 ## Notes
 
-- Live AI calls need a `GEMINI_API_KEY`. This build was checked without a key: the status endpoint reports `configured: false`, `provider: "Google Gemini"`, and the AI routes return HTTP 503 with a clear message.
+- Live AI calls need a `GEMINI_API_KEY`. The deployed API reports `configured: true`, `provider: "Google Gemini"` and model `gemini-3.5-flash-lite`. Without a key, `/api/status` reports `configured: false` and the AI routes return HTTP 503 with a clear message.
 - Photos are compressed and saved in app storage as data URLs. Very large photo libraries can slow down saving.
 - Reset the app from **Settings → Reset Drobe** to erase all data on the device.
