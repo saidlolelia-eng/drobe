@@ -507,7 +507,8 @@ const styles = StyleSheet.create({
   },
   input: {
     fontFamily: 'DMSans_400Regular',
-    fontSize: 15,
+    fontSize: 16,
+    lineHeight: 22,
     paddingVertical: 10,
   },
   sendButton: {

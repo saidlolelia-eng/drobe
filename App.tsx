@@ -43,8 +43,25 @@ export default function App() {
 
 function AppFrame({ ready }: { ready: boolean }) {
   const { colors, dark } = useTheme();
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const shell = dark ? '#111111' : '#FFFFFF';
+    document.documentElement.style.backgroundColor = shell;
+    document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+    document.body.style.backgroundColor = shell;
+    const rootEl = document.getElementById('root');
+    if (rootEl) rootEl.style.backgroundColor = shell;
+    document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
+      meta.setAttribute('content', dark ? '#111111' : '#FFFFFF');
+    });
+    document.querySelectorAll('meta[name="apple-mobile-web-app-status-bar-style"]').forEach((meta) => {
+      meta.setAttribute('content', dark ? 'black-translucent' : 'default');
+    });
+  }, [dark]);
+
   return (
-    <View style={[styles.outer, { backgroundColor: dark ? '#070609' : '#ECE9F2' }]}>
+    <View style={[styles.outer, { backgroundColor: dark ? '#111111' : '#FFFFFF' }]}>
       <View style={[styles.app, { backgroundColor: colors.background }]}>
         {ready ? <RootContent /> : <LoadingView />}
         <ToastHost />

@@ -48,7 +48,7 @@ async function main() {
   // Clean mobile viewport. Keep the rest of Expo's markup intact.
   let html = rawIndex.replace(
     /<meta name="viewport" content="[^"]*"\s*\/?>/i,
-    '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />',
+    '<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />',
   );
 
   // Remove anything from a previous run of this script.
@@ -60,8 +60,88 @@ async function main() {
     <meta name="theme-color" content="#111111" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Drobe" />
+    <style id="drobe-mobile-fixes">
+      /* Fill the full iOS standalone screen and stop white flashes or gaps. */
+      html,
+      body,
+      #root {
+        background-color: #111111;
+        height: 100%;
+        min-height: 100%;
+      }
+      @media (prefers-color-scheme: light) {
+        html,
+        body,
+        #root {
+          background-color: #FFFFFF;
+        }
+      }
+      html {
+        -webkit-text-size-adjust: 100%;
+        touch-action: manipulation;
+        overscroll-behavior: none;
+      }
+      body {
+        margin: 0;
+        padding: 0;
+        min-height: 100vh;
+        min-height: 100dvh;
+        overflow: hidden;
+        overscroll-behavior: none;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+      }
+      #root {
+        display: flex;
+        flex: 1;
+        height: 100%;
+        min-height: 100%;
+        min-height: 100dvh;
+      }
+      /* Remove iOS Safari default text box styling. Colors and borders come from the app theme. */
+      input,
+      textarea,
+      select {
+        -webkit-appearance: none;
+        appearance: none;
+        background-color: transparent;
+        background-image: none;
+        color: inherit;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+        -webkit-box-shadow: none;
+        outline: none;
+        margin: 0;
+        resize: none;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+      }
+      input:focus,
+      textarea:focus,
+      select:focus {
+        outline: none;
+        box-shadow: none;
+        -webkit-box-shadow: none;
+      }
+      button,
+      [role="button"],
+      [role="tab"],
+      a {
+        touch-action: manipulation;
+      }
+      /* iOS Safari zooms a focused field when its text is under 16px. */
+      @media (max-width: 820px), (pointer: coarse) {
+        input,
+        textarea,
+        select {
+          font-size: 16px !important;
+          line-height: 22px !important;
+        }
+      }
+    </style>
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
     <link rel="icon" type="image/png" href="icons/icon-192.png" />
