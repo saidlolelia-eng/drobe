@@ -258,30 +258,30 @@ export function SettingsSheet({ visible, onClose, onOpenAiSetup }: SettingsSheet
 
         <View style={styles.section}>
           <AppText variant="label" color={colors.textSecondary}>
-            WHAT'S NEW IN 1.2.3
+            WHAT'S NEW IN 1.2.4
           </AppText>
           <View style={[styles.dataCard, { backgroundColor: colors.secondaryBg, borderColor: colors.border }]}>
             <Ionicons name="sparkles-outline" size={20} color={colors.accentDeep} />
             <View style={{ flex: 1, gap: 4 }}>
-              <AppText variant="smallMedium">Readable themes</AppText>
+              <AppText variant="smallMedium">Outfit history</AppText>
               <AppText variant="caption" color={colors.textSecondary}>
-                Fixed white-on-white text in every colour theme, in light and dark mode.
+                Drobey remembers what you wore and avoids repeating the same look.
               </AppText>
-              <AppText variant="smallMedium">Faster Drobey</AppText>
+              <AppText variant="smallMedium">Batch mode</AppText>
               <AppText variant="caption" color={colors.textSecondary}>
-                Shorter prompts and less data make replies arrive sooner.
+                Scan several clothing photos at once; Drobey saves them to your closet.
               </AppText>
-              <AppText variant="smallMedium">Colourful themes</AppText>
+              <AppText variant="smallMedium">Cleaner look</AppText>
               <AppText variant="caption" color={colors.textSecondary}>
-                Gold, Diamond, Navy and more, plus custom fonts.
+                Tidier spacing, alignment and empty states across the app.
               </AppText>
-              <AppText variant="smallMedium">Laundry mode</AppText>
+              <AppText variant="smallMedium">Better security</AppText>
               <AppText variant="caption" color={colors.textSecondary}>
-                Mark clothes dirty, then tap Mark Clean to bring them back.
+                Stricter checks and rate limits protect your Gemini key.
               </AppText>
-              <AppText variant="smallMedium">Cute Drobey sounds</AppText>
+              <AppText variant="smallMedium">Remove background</AppText>
               <AppText variant="caption" color={colors.textSecondary}>
-                Small chirps when Drobey replies or reacts.
+                Clothing photos get a clean cut-out in your closet.
               </AppText>
             </View>
           </View>

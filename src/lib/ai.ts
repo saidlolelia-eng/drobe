@@ -142,6 +142,7 @@ export async function chatWithDrobey(params: {
   items: ClothingItem[];
   outfits: Outfit[];
   plans: Plan[];
+  outfitHistory?: { outfitId: string; date: string; kind: string }[];
   profileName: string;
 }): Promise<string> {
   const nameById = new Map(params.items.map((item) => [item.id, item.name]));
@@ -162,6 +163,11 @@ export async function chatWithDrobey(params: {
       plans: params.plans.slice(0, 15).map((plan) => ({
         date: plan.date,
         outfit: nameById.size ? params.outfits.find((o) => o.id === plan.outfitId)?.name ?? 'Saved outfit' : 'Saved outfit',
+      })),
+      history: (params.outfitHistory ?? []).slice(0, 20).map((h) => ({
+        date: h.date,
+        kind: h.kind,
+        outfit: params.outfits.find((o) => o.id === h.outfitId)?.name ?? 'Saved outfit',
       })),
     },
   });

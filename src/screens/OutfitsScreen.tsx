@@ -17,6 +17,7 @@ export function OutfitsScreen() {
   const navigation = useNavigation();
   const { colors } = useTheme();
   const outfits = useAppStore((s) => s.outfits);
+  const outfitHistory = useAppStore((s) => s.outfitHistory);
   const items = useAppStore((s) => s.items);
   const toggleOutfitFavorite = useAppStore((s) => s.toggleOutfitFavorite);
   const [favoritesOnly, setFavoritesOnly] = useState(false);
@@ -93,6 +94,34 @@ export function OutfitsScreen() {
               ) : null}
             </View>
 
+            {outfitHistory.length > 0 ? (
+              <View style={{ marginBottom: 12 }}>
+                <AppText variant="label" color={colors.textSecondary} style={{ marginBottom: 6 }}>
+                  RECENTLY WORN
+                </AppText>
+                <View style={{ gap: 6 }}>
+                  {outfitHistory.slice(0, 5).map((h) => {
+                    const o = outfits.find((x) => x.id === h.outfitId);
+                    if (!o) return null;
+                    return (
+                      <Pressable
+                        key={h.id}
+                        onPress={() => navigation.openOutfit(o.id)}
+                        style={({ pressed }) => [styles.historyRow, { backgroundColor: colors.secondaryBg, borderColor: colors.border, opacity: pressed ? 0.7 : 1 }]}
+                      >
+                        <Ionicons name={h.kind === 'planned' ? 'calendar-outline' : 'checkmark-circle-outline'} size={16} color={colors.accentDeep} />
+                        <AppText variant="small" style={{ flex: 1 }} numberOfLines={1}>
+                          {o.name}
+                        </AppText>
+                        <AppText variant="caption" color={colors.textMuted}>
+                          {h.date}
+                        </AppText>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+            ) : null}
             {visible.length === 0 ? (
               <EmptyState
                 compact
@@ -179,5 +208,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     marginBottom: 14,
+  },
+  historyRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
   },
 });

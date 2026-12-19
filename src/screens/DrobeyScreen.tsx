@@ -91,6 +91,7 @@ export function DrobeyScreen() {
         items: state.items,
         outfits: state.outfits,
         plans: state.plans,
+        outfitHistory: state.outfitHistory,
         profileName: state.profile.name,
       });
       addChatMessage('assistant', reply);

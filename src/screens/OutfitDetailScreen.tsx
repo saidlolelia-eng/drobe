@@ -23,6 +23,7 @@ export function OutfitDetailScreen({ outfitId }: { outfitId: string }) {
   const plans = useAppStore((s) => s.plans);
   const toggleOutfitFavorite = useAppStore((s) => s.toggleOutfitFavorite);
   const deleteOutfit = useAppStore((s) => s.deleteOutfit);
+  const recordOutfitHistory = useAppStore((s) => s.recordOutfitHistory);
   const showToast = useAppStore((s) => s.showToast);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -205,6 +206,15 @@ export function OutfitDetailScreen({ outfitId }: { outfitId: string }) {
             icon="calendar-outline"
             variant="secondary"
             onPress={() => navigation.navigateTab('calendar', { calendarKey: new Date().toISOString().slice(0, 10) })}
+          />
+          <Button
+            label="Mark worn today"
+            icon="checkmark-circle-outline"
+            variant="secondary"
+            onPress={() => {
+              recordOutfitHistory(outfit.id);
+              showToast('Marked as worn today.', 'success');
+            }}
           />
         </View>
 

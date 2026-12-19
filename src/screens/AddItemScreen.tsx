@@ -20,9 +20,10 @@ import {
   SEASONS,
   STYLES,
 } from '../lib/constants';
-import { pickClothingImage, type ImageSource } from '../lib/images';
+import { pickClothingImage, pickMultipleClothingImages, type ImageSource } from '../lib/images';
 import { analyzeClothingWithAi } from '../lib/ai';
 import { isDemoImage } from '../lib/demoImages';
+import { removeBackground } from '../lib/background';
 import { AiSetupSheet } from '../components/AiSetupSheet';
 import { AppText } from '../components/AppText';
 import { Button } from '../components/Button';
@@ -89,6 +90,8 @@ export function AddItemScreen({ editItemId }: AddItemScreenProps) {
 
   const [step, setStep] = useState<'photo' | 'form'>(editItemId ? 'form' : 'photo');
   const [imageUri, setImageUri] = useState(existing?.imageUri ?? '');
+  const [originalImageUri, setOriginalImageUri] = useState(existing?.imageUri ?? '');
+  const [removingBg, setRemovingBg] = useState(false);
   const [form, setForm] = useState<FormState>(() =>
     existing
       ? {
@@ -112,6 +115,11 @@ export function AddItemScreen({ editItemId }: AddItemScreenProps) {
   const [analysis, setAnalysis] = useState<AnalysisState>({ kind: 'idle' });
   const [photoSheetOpen, setPhotoSheetOpen] = useState(false);
   const [setupOpen, setSetupOpen] = useState(false);
+
+  type BatchEntry = { uri: string; status: 'pending' | 'analyzing' | 'done' | 'error'; error?: string };
+  const [batchMode, setBatchMode] = useState(false);
+  const [batchEntries, setBatchEntries] = useState<BatchEntry[]>([]);
+  const [batchRunning, setBatchRunning] = useState(false);
 
   const colorOptions = useMemo(() => {
     if (form.color && !COLORS.some((c) => c.name.toLowerCase() === form.color.toLowerCase())) {
@@ -171,6 +179,7 @@ export function AddItemScreen({ editItemId }: AddItemScreenProps) {
       const uri = await pickClothingImage(source);
       if (!uri) return;
       setImageUri(uri);
+      setOriginalImageUri(uri);
       setPhotoSheetOpen(false);
       setStep('form');
       if (replace) {
@@ -183,6 +192,73 @@ export function AddItemScreen({ editItemId }: AddItemScreenProps) {
       setPickError(error instanceof Error ? error.message : 'Could not open that photo. Try again.');
     } finally {
       setPicking(null);
+    }
+  };
+
+  const runBatch = async (uris: string[]) => {
+    const entries: BatchEntry[] = uris.map((uri) => ({ uri, status: 'pending' }));
+    setBatchEntries(entries);
+    setBatchMode(true);
+    setBatchRunning(true);
+    for (let i = 0; i < uris.length; i++) {
+      setBatchEntries((prev) => prev.map((e, idx) => (idx === i ? { ...e, status: 'analyzing' } : e)));
+      let result: any = null;
+      let errorMessage: string | undefined;
+      try {
+        const status = useAppStore.getState().aiStatus;
+        if (!status.configured) {
+          await refreshAiStatus();
+        }
+        if (useAppStore.getState().aiStatus.configured) {
+          result = await analyzeClothingWithAi(uris[i]);
+        }
+      } catch (error) {
+        errorMessage = error instanceof Error ? error.message : 'Could not analyze this photo.';
+      }
+      const formResult = result ?? {
+        name: 'New piece',
+        category: 'T-shirts',
+        type: 'T-shirt',
+        color: 'Grey',
+        colorHex: '#808080',
+        secondaryColors: [],
+        pattern: 'Solid',
+        seasons: ['All seasons'],
+        styles: ['Classic'],
+        notes: '',
+      };
+      addItem({
+        name: formResult.name || 'New piece',
+        category: formResult.category,
+        type: formResult.type,
+        color: formResult.color,
+        colorHex: formResult.colorHex,
+        secondaryColors: formResult.secondaryColors ?? [],
+        pattern: formResult.pattern,
+        seasons: formResult.seasons?.length ? formResult.seasons : ['All seasons'],
+        styles: formResult.styles?.length ? formResult.styles : ['Classic'],
+        imageUri: uris[i],
+        favorite: false,
+        notes: formResult.notes ?? '',
+      });
+      setBatchEntries((prev) =>
+        prev.map((e, idx) =>
+          idx === i ? { ...e, status: errorMessage ? 'error' : 'done', error: errorMessage } : e,
+        ),
+      );
+    }
+    setBatchRunning(false);
+    showToast('Batch scan finished. Review your closet.', 'success');
+  };
+
+  const startBatchPick = async () => {
+    setPickError('');
+    try {
+      const uris = await pickMultipleClothingImages();
+      if (!uris.length) return;
+      void runBatch(uris);
+    } catch (error) {
+      setPickError(error instanceof Error ? error.message : 'Could not open those photos.');
     }
   };
 
@@ -325,6 +401,55 @@ export function AddItemScreen({ editItemId }: AddItemScreenProps) {
             />
           </View>
 
+          <Pressable
+            testID="batch-scan"
+            accessibilityRole="button"
+            onPress={() => void startBatchPick()}
+            disabled={batchRunning}
+            style={({ pressed }) => [
+              styles.photoOption,
+              { backgroundColor: colors.accentSoft, borderColor: colors.border, opacity: batchRunning ? 0.6 : pressed ? 0.85 : 1 },
+            ]}
+          >
+            <View style={[styles.photoOptionIcon, { backgroundColor: colors.surface }]}>
+              {batchRunning ? <ActivityIndicator color={colors.accentDeep} /> : <Ionicons name="layers-outline" size={24} color={colors.accentDeep} />}
+            </View>
+            <View style={{ flex: 1 }}>
+              <AppText variant="title">Batch scan</AppText>
+              <AppText variant="small" color={colors.textSecondary} style={{ marginTop: 2 }}>
+                Pick several photos; Drobey reads each and saves them.
+              </AppText>
+            </View>
+            <Ionicons name="chevron-forward" size={19} color={colors.textMuted} />
+          </Pressable>
+
+          {batchMode && batchEntries.length > 0 ? (
+            <View style={[styles.tipCard, { backgroundColor: colors.secondaryBg, borderColor: colors.border }]}>
+              {batchEntries.map((e, idx) => (
+                <View key={idx} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 }}>
+                  <Ionicons
+                    name={e.status === 'done' ? 'checkmark-circle' : e.status === 'error' ? 'alert-circle' : e.status === 'analyzing' ? 'hourglass-outline' : 'ellipse-outline'}
+                    size={18}
+                    color={e.status === 'error' ? colors.danger : colors.accentDeep}
+                  />
+                  <AppText variant="small" style={{ flex: 1 }} numberOfLines={1}>
+                    Photo {idx + 1}{e.error ? ` · ${e.error}` : ''}
+                  </AppText>
+                </View>
+              ))}
+              {!batchRunning ? (
+                <Button
+                  label="Done"
+                  onPress={() => {
+                    setBatchMode(false);
+                    setBatchEntries([]);
+                    navigation.navigateTab('closet');
+                  }}
+                />
+              ) : null}
+            </View>
+          ) : null}
+
           <View style={[styles.tipCard, { backgroundColor: colors.secondaryBg, borderColor: colors.border }]}>
             <View style={[styles.tipIcon, { backgroundColor: colors.elevated }]}>
               <Ionicons name="sunny-outline" size={19} color={colors.accentDeep} />
@@ -384,6 +509,47 @@ export function AddItemScreen({ editItemId }: AddItemScreenProps) {
             </AppText>
           </Pressable>
         </View>
+
+        {/* Background removal */}
+        {!isDemoImage(imageUri) ? (
+          <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
+            <Button
+              label={removingBg ? 'Removing…' : 'Remove background'}
+              icon="cut-outline"
+              variant="secondary"
+              size="sm"
+              loading={removingBg}
+              disabled={removingBg}
+              onPress={async () => {
+                setRemovingBg(true);
+                try {
+                  const cleaned = await removeBackground(imageUri);
+                  if (cleaned !== imageUri) {
+                    setOriginalImageUri((prev) => (prev === imageUri ? imageUri : prev));
+                    setImageUri(cleaned);
+                    showToast('Background removed. Undo to keep the original.', 'success');
+                  } else {
+                    showToast('Could not remove the background. Original kept.', 'default');
+                  }
+                } finally {
+                  setRemovingBg(false);
+                }
+              }}
+            />
+            {imageUri !== originalImageUri ? (
+              <Button
+                label="Undo"
+                icon="arrow-undo-outline"
+                variant="outline"
+                size="sm"
+                onPress={() => {
+                  setImageUri(originalImageUri);
+                  showToast('Original photo restored.', 'default');
+                }}
+              />
+            ) : null}
+          </View>
+        ) : null}
 
         {/* Analysis status */}
         {analysis.kind === 'loading' ? (

@@ -28,6 +28,46 @@ async function uriToDataUrl(uri: string, mimeType?: string): Promise<string> {
   });
 }
 
+export async function pickMultipleClothingImages(): Promise<string[]> {
+  try {
+    if (Platform.OS !== 'web') {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        throw new ImagePickError(
+          'Photo access is off. Allow photo access in your device settings, then try again.',
+          'permission',
+        );
+      }
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsMultipleSelection: true,
+      quality: 0.5,
+      base64: true,
+      exif: false,
+      selectionLimit: 12,
+    });
+    if (result.canceled || !result.assets?.length) return [];
+    const out: string[] = [];
+    for (const asset of result.assets) {
+      let dataUrl: string;
+      if (asset.base64) {
+        let mime = asset.mimeType || 'image/jpeg';
+        if (!/^image\/(png|jpe?g|webp)$/i.test(mime)) mime = 'image/jpeg';
+        dataUrl = `data:${mime};base64,${asset.base64}`;
+      } else {
+        dataUrl = await uriToDataUrl(asset.uri, asset.mimeType);
+      }
+      if (dataUrl.length <= 9_500_000) out.push(dataUrl);
+    }
+    return out;
+  } catch (error) {
+    if (error instanceof ImagePickError) throw error;
+    const message = error instanceof Error ? error.message : 'Unknown error';
+    throw new ImagePickError(`Could not open those photos. ${message}`, 'failed');
+  }
+}
+
 export async function pickClothingImage(source: ImageSource): Promise<string | null> {
   try {
     if (Platform.OS !== 'web') {

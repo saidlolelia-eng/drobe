@@ -7,6 +7,7 @@ import type {
   Outfit,
   OutfitInput,
   PersistedState,
+  OutfitHistoryEntry,
   Plan,
   Profile,
   ThemePreference,
@@ -35,6 +36,7 @@ function defaultData(): PersistedState {
     items: [],
     outfits: [],
     plans: [],
+    outfitHistory: [],
     chat: [],
     seededDemo: false,
     installPromptDismissed: false,
@@ -51,6 +53,7 @@ function snapshotOf(state: AppStore): PersistedState {
     items: state.items,
     outfits: state.outfits,
     plans: state.plans,
+    outfitHistory: state.outfitHistory,
     chat: state.chat,
     seededDemo: state.seededDemo,
     installPromptDismissed: state.installPromptDismissed,
@@ -77,6 +80,7 @@ function normalizePersisted(raw: Partial<PersistedState> | null): PersistedState
     items: Array.isArray(raw.items) ? raw.items : [],
     outfits: Array.isArray(raw.outfits) ? raw.outfits : [],
     plans: Array.isArray(raw.plans) ? raw.plans : [],
+    outfitHistory: Array.isArray(raw.outfitHistory) ? raw.outfitHistory.slice(-200) : [],
     chat: Array.isArray(raw.chat) ? raw.chat.slice(-80) : [],
     seededDemo: Boolean(raw.seededDemo),
     installPromptDismissed: Boolean(raw.installPromptDismissed),
@@ -115,6 +119,8 @@ export interface AppStore extends PersistedState {
 
   assignPlan: (date: string, outfitId: string, note?: string) => void;
   removePlan: (date: string) => void;
+  recordOutfitHistory: (outfitId: string, date?: string, kind?: 'worn' | 'planned') => void;
+  deleteOutfitHistory: (id: string) => void;
 
   addChatMessage: (role: ChatMessage['role'], text: string, tone?: ChatMessage['tone']) => void;
   clearChat: () => void;
@@ -292,6 +298,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
     set((state) => ({
       outfits: state.outfits.filter((outfit) => outfit.id !== id),
       plans: state.plans.filter((plan) => plan.outfitId !== id),
+      outfitHistory: state.outfitHistory.filter((h) => h.outfitId !== id),
     }));
     queuePersist(get, set);
   },
@@ -312,13 +319,35 @@ export const useAppStore = create<AppStore>((set, get) => ({
       const plan: Plan = existing
         ? { ...existing, outfitId, note: note.trim() }
         : { id: makeId('plan'), date, outfitId, note: note.trim(), createdAt: new Date().toISOString() };
-      return { plans: [...state.plans.filter((p) => p.date !== date), plan] };
+      // Record planned outfit in history (avoid duplicate same day/outfit).
+      const already = state.outfitHistory.some((h) => h.outfitId === outfitId && h.date === date && h.kind === 'planned');
+      const history = already ? state.outfitHistory : [
+        { id: makeId('hist'), outfitId, date, kind: 'planned' as const, createdAt: new Date().toISOString() },
+        ...state.outfitHistory,
+      ].slice(0, 200);
+      return { plans: [...state.plans.filter((p) => p.date !== date), plan], outfitHistory: history };
     });
     queuePersist(get, set);
   },
 
   removePlan: (date) => {
     set((state) => ({ plans: state.plans.filter((plan) => plan.date !== date) }));
+    queuePersist(get, set);
+  },
+
+  recordOutfitHistory: (outfitId, date, kind = 'worn') => {
+    const day = date ?? new Date().toISOString().slice(0, 10);
+    set((state) => ({
+      outfitHistory: [
+        { id: makeId('hist'), outfitId, date: day, kind, createdAt: new Date().toISOString() },
+        ...state.outfitHistory,
+      ].slice(0, 200),
+    }));
+    queuePersist(get, set);
+  },
+
+  deleteOutfitHistory: (id) => {
+    set((state) => ({ outfitHistory: state.outfitHistory.filter((h) => h.id !== id) }));
     queuePersist(get, set);
   },
 

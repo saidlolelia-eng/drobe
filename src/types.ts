@@ -130,6 +130,14 @@ export interface Plan {
   createdAt: string;
 }
 
+export interface OutfitHistoryEntry {
+  id: string;
+  outfitId: string;
+  date: string;
+  kind: 'worn' | 'planned';
+  createdAt: string;
+}
+
 export interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
@@ -152,6 +160,7 @@ export interface PersistedState {
   items: ClothingItem[];
   outfits: Outfit[];
   plans: Plan[];
+  outfitHistory: OutfitHistoryEntry[];
   chat: ChatMessage[];
   seededDemo: boolean;
   installPromptDismissed: boolean;
