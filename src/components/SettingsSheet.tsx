@@ -5,6 +5,8 @@ import { useAppStore } from '../store/useAppStore';
 import { useTheme } from '../theme';
 import type { ThemePreference } from '../types';
 import { APP_VERSION } from '../lib/constants';
+import { COLOR_THEMES } from '../lib/themes';
+import { FONT_OPTIONS } from '../lib/fonts';
 import { AppText } from './AppText';
 import { Button } from './Button';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -32,12 +34,16 @@ export function SettingsSheet({ visible, onClose, onOpenAiSetup }: SettingsSheet
   const plans = useAppStore((s) => s.plans);
   const setProfileName = useAppStore((s) => s.setProfileName);
   const setThemePreference = useAppStore((s) => s.setThemePreference);
+  const setColorTheme = useAppStore((s) => s.setColorTheme);
+  const setFontPreference = useAppStore((s) => s.setFontPreference);
   const resetApp = useAppStore((s) => s.resetApp);
   const refreshAiStatus = useAppStore((s) => s.refreshAiStatus);
   const showToast = useAppStore((s) => s.showToast);
   const openInstallGuide = useAppStore((s) => s.openInstallGuide);
   const soundEnabled = useAppStore((s) => s.soundEnabled);
   const setSoundEnabled = useAppStore((s) => s.setSoundEnabled);
+  const colorTheme = profile.colorTheme ?? 'lavender';
+  const fontPreference = profile.font ?? 'drobe';
 
   const [name, setName] = useState(profile.name);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -109,6 +115,67 @@ export function SettingsSheet({ visible, onClose, onOpenAiSetup }: SettingsSheet
               );
             })}
           </View>
+        </View>
+
+        <View style={styles.section}>
+          <AppText variant="label" color={colors.textSecondary}>
+            COLOUR THEME
+          </AppText>
+          <View style={styles.themeGrid}>
+            {COLOR_THEMES.map((theme) => {
+              const selected = colorTheme === theme.key;
+              return (
+                <Pressable
+                  key={theme.key}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  onPress={() => setColorTheme(theme.key)}
+                  style={[
+                    styles.colorThemeOption,
+                    { borderColor: selected ? colors.primary : colors.border, backgroundColor: selected ? colors.accentSoft : colors.inputBg },
+                  ]}
+                >
+                  <View style={[styles.colorThemeSwatch, { backgroundColor: theme.preview }]} />
+                  <AppText variant="small" color={colors.text} numberOfLines={1}>
+                    {theme.label}
+                  </AppText>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+
+        <View style={styles.section}>
+          <AppText variant="label" color={colors.textSecondary}>
+            FONT
+          </AppText>
+          <View style={styles.themeRow}>
+            {FONT_OPTIONS.map((option) => {
+              const selected = fontPreference === option.key;
+              return (
+                <Pressable
+                  key={option.key}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  onPress={() => setFontPreference(option.key)}
+                  style={[
+                    styles.fontOption,
+                    { backgroundColor: selected ? colors.primary : colors.inputBg, borderColor: selected ? colors.primary : colors.border },
+                  ]}
+                >
+                  <AppText variant="body" color={selected ? colors.onPrimary : colors.text} style={{ fontFamily: option.key === 'drobe' ? 'DMSans_600SemiBold' : undefined }}>
+                    {option.preview}
+                  </AppText>
+                  <AppText variant="caption" color={selected ? colors.onPrimary : colors.textSecondary}>
+                    {option.label}
+                  </AppText>
+                </Pressable>
+              );
+            })}
+          </View>
+          <AppText variant="caption" color={colors.textSecondary}>
+            Preview: The quick brown fox jumps over the lazy dog.
+          </AppText>
         </View>
 
         <View style={styles.section}>
@@ -191,22 +258,26 @@ export function SettingsSheet({ visible, onClose, onOpenAiSetup }: SettingsSheet
 
         <View style={styles.section}>
           <AppText variant="label" color={colors.textSecondary}>
-            WHAT'S NEW IN 1.2.1
+            WHAT'S NEW IN 1.2.2
           </AppText>
           <View style={[styles.dataCard, { backgroundColor: colors.secondaryBg, borderColor: colors.border }]}>
             <Ionicons name="sparkles-outline" size={20} color={colors.accentDeep} />
             <View style={{ flex: 1, gap: 4 }}>
-              <AppText variant="smallMedium">New 3D closet mode</AppText>
+              <AppText variant="smallMedium">Faster Drobey</AppText>
               <AppText variant="caption" color={colors.textSecondary}>
-                Your clothes inside a real 3D closet you can drag and explore.
+                Shorter prompts and less data make replies arrive sooner.
               </AppText>
-              <AppText variant="smallMedium">Slider renamed</AppText>
+              <AppText variant="smallMedium">Colourful themes</AppText>
               <AppText variant="caption" color={colors.textSecondary}>
-                The old ring view is now called Slider.
+                Gold, Diamond, Navy and more, plus custom fonts.
               </AppText>
-              <AppText variant="smallMedium">Smoother UI</AppText>
+              <AppText variant="smallMedium">Laundry mode</AppText>
               <AppText variant="caption" color={colors.textSecondary}>
-                Premium animations and click sounds.
+                Mark clothes dirty, then tap Mark Clean to bring them back.
+              </AppText>
+              <AppText variant="smallMedium">Cute Drobey sounds</AppText>
+              <AppText variant="caption" color={colors.textSecondary}>
+                Small chirps when Drobey replies or reacts.
               </AppText>
             </View>
           </View>
@@ -256,6 +327,36 @@ const styles = StyleSheet.create({
   themeRow: {
     flexDirection: 'row',
     gap: 8,
+  },
+  themeGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  colorThemeOption: {
+    width: '23%',
+    minHeight: 62,
+    borderRadius: 14,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    padding: 6,
+  },
+  colorThemeSwatch: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+  },
+  fontOption: {
+    flex: 1,
+    minHeight: 58,
+    borderRadius: 14,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
+    paddingHorizontal: 4,
   },
   themeOption: {
     flex: 1,

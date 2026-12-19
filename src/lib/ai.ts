@@ -111,7 +111,7 @@ export async function fetchAiStatus(): Promise<AiStatus> {
 }
 
 export function wardrobeForAi(items: ClothingItem[]) {
-  return items.slice(0, 150).map((item) => ({
+  return items.slice(0, 80).map((item) => ({
     id: item.id,
     name: item.name,
     category: item.category,
@@ -148,18 +148,18 @@ export async function chatWithDrobey(params: {
   const today = new Date();
   const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
   const data = await requestJson<{ reply?: string }>('/api/ai/chat', {
-    messages: params.messages.slice(-20).map((m) => ({ role: m.role, content: m.content.slice(0, 2000) })),
+    messages: params.messages.slice(-10).map((m) => ({ role: m.role, content: m.content.slice(0, 1200) })),
     context: {
       profileName: params.profileName || 'friend',
       today: todayKey,
-      wardrobe: wardrobeForAi(params.items),
-      outfits: params.outfits.slice(0, 60).map((outfit) => ({
+      wardrobe: wardrobeForAi(params.items).slice(0, 80),
+      outfits: params.outfits.slice(0, 30).map((outfit) => ({
         name: outfit.name,
         pieces: outfit.itemIds.map((id) => nameById.get(id)).filter(Boolean),
         favorite: outfit.favorite,
         description: outfit.description.slice(0, 160),
       })),
-      plans: params.plans.slice(0, 30).map((plan) => ({
+      plans: params.plans.slice(0, 15).map((plan) => ({
         date: plan.date,
         outfit: nameById.size ? params.outfits.find((o) => o.id === plan.outfitId)?.name ?? 'Saved outfit' : 'Saved outfit',
       })),

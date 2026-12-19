@@ -22,6 +22,7 @@ export function ItemDetailScreen({ itemId }: { itemId: string }) {
   const item = useAppStore((s) => s.items.find((i) => i.id === itemId));
   const outfits = useAppStore((s) => s.outfits);
   const toggleItemFavorite = useAppStore((s) => s.toggleItemFavorite);
+  const updateItem = useAppStore((s) => s.updateItem);
   const logItemWear = useAppStore((s) => s.logItemWear);
   const deleteItem = useAppStore((s) => s.deleteItem);
   const showToast = useAppStore((s) => s.showToast);
@@ -144,6 +145,15 @@ export function ItemDetailScreen({ itemId }: { itemId: string }) {
             onPress={() => {
               logItemWear(item.id);
               showToast('Wear logged. Drobey will remember it.', 'success');
+            }}
+          />
+          <Button
+            label={item.dirty ? 'Mark clean' : 'Send to laundry'}
+            icon={item.dirty ? 'checkmark-done-outline' : 'water-outline'}
+            variant="outline"
+            onPress={() => {
+              updateItem(item.id, { dirty: !item.dirty, laundryAt: item.dirty ? undefined : new Date().toISOString() });
+              showToast(item.dirty ? 'Moved back to your closet.' : 'Placed in laundry.', 'success');
             }}
           />
           {usedIn.length > 0 ? (

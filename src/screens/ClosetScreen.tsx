@@ -6,6 +6,7 @@ import { useAppStore } from '../store/useAppStore';
 import { useTheme, radius } from '../theme';
 import type { Category, ClothingItem, Season, Style } from '../types';
 import { CATEGORIES, COLORS, SEASONS, STYLES } from '../lib/constants';
+import { dirtyItems, cleanClosetItems } from '../lib/laundry';
 import { AppText } from '../components/AppText';
 import { Button } from '../components/Button';
 import { Chip } from '../components/Chip';
@@ -13,7 +14,6 @@ import { ClothingCard } from '../components/ClothingCard';
 import { FadeIn } from '../components/FadeIn';
 import { GarmentImage } from '../components/GarmentImage';
 import { ClosetSlider } from '../components/ClosetSlider';
-import { Closet3D } from '../components/Closet3D';
 import { EmptyState } from '../components/EmptyState';
 import { Screen, ScreenScroll } from '../components/Screen';
 import { ScreenHeader } from '../components/ScreenHeader';
@@ -25,11 +25,13 @@ export function ClosetScreen() {
   const navigation = useNavigation();
   const { colors } = useTheme();
   const items = useAppStore((s) => s.items);
+  const updateItem = useAppStore((s) => s.updateItem);
   const toggleItemFavorite = useAppStore((s) => s.toggleItemFavorite);
   const seedDemoCloset = useAppStore((s) => s.seedDemoCloset);
   const showToast = useAppStore((s) => s.showToast);
   const closetViewMode = useAppStore((s) => s.closetViewMode);
   const setClosetViewMode = useAppStore((s) => s.setClosetViewMode);
+  const dirtyCount = dirtyItems(items).length;
 
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<CategoryFilter>('All');
@@ -51,6 +53,7 @@ export function ClosetScreen() {
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return [...items]
+      .filter((item) => !item.dirty)
       .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
       .filter((item) => {
         if (category !== 'All' && item.category !== category) return false;
@@ -155,16 +158,16 @@ export function ClosetScreen() {
               <AppText variant="smallMedium" color={closetViewMode === 'slider' ? colors.onPrimary : colors.text}>Slider</AppText>
             </Pressable>
             <Pressable
-              testID="closet-view-3d"
+              testID="closet-view-laundry"
               accessibilityRole="button"
-              onPress={() => setClosetViewMode('closet3d')}
+              onPress={() => setClosetViewMode('laundry')}
               style={({ pressed }) => [
                 styles.viewToggle,
-                { backgroundColor: closetViewMode === 'closet3d' ? colors.primary : colors.inputBg, borderColor: colors.border, opacity: pressed ? 0.8 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] },
+                { backgroundColor: closetViewMode === 'laundry' ? colors.primary : colors.inputBg, borderColor: colors.border, opacity: pressed ? 0.8 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] },
               ]}
             >
-              <Ionicons name="cube-outline" size={16} color={closetViewMode === 'closet3d' ? colors.onPrimary : colors.text} />
-              <AppText variant="smallMedium" color={closetViewMode === 'closet3d' ? colors.onPrimary : colors.text}>3D closet</AppText>
+              <Ionicons name="water-outline" size={16} color={closetViewMode === 'laundry' ? colors.onPrimary : colors.text} />
+              <AppText variant="smallMedium" color={closetViewMode === 'laundry' ? colors.onPrimary : colors.text}>Laundry{dirtyCount ? ` · ${dirtyCount}` : ''}</AppText>
             </Pressable>
           </View>
 
@@ -176,13 +179,55 @@ export function ClosetScreen() {
                 onAdd={() => navigation.push({ name: 'add-item' })}
               />
             </ScreenScroll>
-          ) : closetViewMode === 'closet3d' ? (
-            <ScreenScroll hasNav contentStyle={{ paddingTop: 10 }}>
-              <Closet3D
-                items={items}
-                onSelectItem={setSelected3DItem}
-                onAdd={() => navigation.push({ name: 'add-item' })}
-              />
+          ) : closetViewMode === 'laundry' ? (
+            <ScreenScroll hasNav contentStyle={{ paddingTop: 10, paddingHorizontal: 20 }}>
+              <View style={{ gap: 12 }}>
+                <AppText variant="h2">Laundry</AppText>
+                <AppText variant="small" color={colors.textSecondary}>
+                  Dirty clothes wait here. Tap Mark Clean to move them back to your closet.
+                </AppText>
+                {dirtyItems(items).length === 0 ? (
+                  <EmptyState
+                    icon="water-outline"
+                    title="Laundry is empty"
+                    message="Mark a piece as dirty from its details to place it here."
+                  />
+                ) : (
+                  <>
+                    {dirtyItems(items).map((item) => (
+                      <View key={item.id} style={[styles.laundryRow, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                        <View style={[styles.laundrySwatch, { backgroundColor: item.colorHex }]} />
+                        <View style={{ flex: 1 }}>
+                          <AppText variant="subtitle">{item.name}</AppText>
+                          <AppText variant="caption" color={colors.textSecondary}>
+                            {item.color} · {item.category}
+                          </AppText>
+                        </View>
+                        <Button
+                          testID={`laundry-clean-${item.id}`}
+                          label="Mark Clean"
+                          size="sm"
+                          variant="secondary"
+                          fullWidth={false}
+                          onPress={() => {
+                            updateItem(item.id, { dirty: false, laundryAt: undefined });
+                            showToast('Moved back to your closet.', 'success');
+                          }}
+                        />
+                      </View>
+                    ))}
+                    <Button
+                      testID="laundry-clean-all"
+                      label="Mark all clean"
+                      variant="outline"
+                      onPress={() => {
+                        dirtyItems(items).forEach((item) => updateItem(item.id, { dirty: false, laundryAt: undefined }));
+                        showToast('Laundry cleared.', 'success');
+                      }}
+                    />
+                  </>
+                )}
+              </View>
             </ScreenScroll>
           ) : (
             <>
@@ -495,5 +540,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
+  },
+  laundryRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderRadius: 18,
+    borderWidth: 1,
+    padding: 12,
+  },
+  laundrySwatch: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    borderWidth: 1,
+    borderColor: 'rgba(0,0,0,0.1)',
   },
 });

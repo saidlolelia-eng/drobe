@@ -16,6 +16,7 @@ import { useTheme, radius } from '../theme';
 import type { ChatMessage } from '../types';
 import { ASSISTANT_NAME } from '../lib/constants';
 import { chatWithDrobey } from '../lib/ai';
+import { playDrobeyReply } from '../lib/sounds';
 import { AiSetupSheet } from '../components/AiSetupSheet';
 import { AppText } from '../components/AppText';
 import { InstallButton } from '../components/InstallButton';
@@ -93,6 +94,7 @@ export function DrobeyScreen() {
         profileName: state.profile.name,
       });
       addChatMessage('assistant', reply);
+      playDrobeyReply();
     } catch (error) {
       const message =
         error instanceof Error ? error.message : `${ASSISTANT_NAME} could not answer right now. Try again.`;

@@ -10,6 +10,8 @@ import type {
   Plan,
   Profile,
   ThemePreference,
+  ColorThemeName,
+  FontPreference,
   ToastState,
   ClosetViewMode,
 } from '../types';
@@ -23,7 +25,7 @@ function makeId(prefix: string): string {
 }
 
 function defaultProfile(): Profile {
-  return { name: '', onboarded: false, theme: 'system' };
+  return { name: '', onboarded: false, theme: 'system', colorTheme: 'lavender', font: 'drobe' };
 }
 
 function defaultData(): PersistedState {
@@ -52,7 +54,7 @@ function snapshotOf(state: AppStore): PersistedState {
     chat: state.chat,
     seededDemo: state.seededDemo,
     installPromptDismissed: state.installPromptDismissed,
-    closet3DView: state.closetViewMode !== 'grid',
+    closet3DView: false,
     closetViewMode: state.closetViewMode,
     soundEnabled: state.soundEnabled,
   };
@@ -66,7 +68,9 @@ function normalizePersisted(raw: Partial<PersistedState> | null): PersistedState
     profile: {
       ...base.profile,
       ...(raw.profile ?? {}),
-      theme: raw.profile?.theme === 'light' || raw.profile?.theme === 'dark' ? raw.profile.theme : 'system',
+      theme: raw.profile?.theme === 'light' || raw.profile?.theme === 'dark' || raw.profile?.theme === 'system' ? raw.profile.theme : 'system',
+      colorTheme: (raw.profile?.colorTheme as any) ?? 'lavender',
+      font: (raw.profile?.font as any) ?? 'drobe',
       onboarded: Boolean(raw.profile?.onboarded),
       name: typeof raw.profile?.name === 'string' ? raw.profile.name : '',
     },
@@ -78,8 +82,8 @@ function normalizePersisted(raw: Partial<PersistedState> | null): PersistedState
     installPromptDismissed: Boolean(raw.installPromptDismissed),
     closet3DView: Boolean(raw.closet3DView),
     closetViewMode: ((): ClosetViewMode => {
-      if (raw.closetViewMode === 'grid' || raw.closetViewMode === 'slider' || raw.closetViewMode === 'closet3d') return raw.closetViewMode;
-      return raw.closet3DView ? 'slider' : 'grid';
+      if (raw.closetViewMode === 'grid' || raw.closetViewMode === 'slider' || raw.closetViewMode === 'laundry') return raw.closetViewMode;
+      return 'grid';
     })(),
     soundEnabled: normalizeSoundEnabled(raw.soundEnabled),
   };
@@ -99,7 +103,7 @@ export interface AppStore extends PersistedState {
   setThemePreference: (theme: ThemePreference) => void;
 
   addItem: (input: NewClothingItem) => string;
-  updateItem: (id: string, patch: Partial<NewClothingItem>) => void;
+  updateItem: (id: string, patch: Partial<ClothingItem>) => void;
   deleteItem: (id: string) => void;
   toggleItemFavorite: (id: string) => void;
   logItemWear: (id: string) => void;
@@ -124,7 +128,8 @@ export interface AppStore extends PersistedState {
   closeInstallGuide: () => void;
   closetViewMode: ClosetViewMode;
   setClosetViewMode: (value: ClosetViewMode) => void;
-  setCloset3DView: (value: boolean) => void;
+  setColorTheme: (value: ColorThemeName) => void;
+  setFontPreference: (value: FontPreference) => void;
   setSoundEnabled: (value: boolean) => void;
 }
 
@@ -375,12 +380,17 @@ export const useAppStore = create<AppStore>((set, get) => ({
   },
 
   setClosetViewMode: (value) => {
-    set({ closetViewMode: value, closet3DView: value !== 'grid' });
+    set({ closetViewMode: value });
     queuePersist(get, set);
   },
 
-  setCloset3DView: (value) => {
-    set({ closet3DView: value, closetViewMode: value ? 'slider' : 'grid' });
+  setColorTheme: (value) => {
+    set((state) => ({ profile: { ...state.profile, colorTheme: value } }));
+    queuePersist(get, set);
+  },
+
+  setFontPreference: (value) => {
+    set((state) => ({ profile: { ...state.profile, font: value } }));
     queuePersist(get, set);
   },
 

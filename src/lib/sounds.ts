@@ -123,6 +123,22 @@ export function playAdd(): void {
   tone({ freq: 440, duration: 0.08, gain: 0.04, type: 'triangle', slide: 220 });
 }
 
+export function playDrobeyReply(): void {
+  if (!throttle('drobey-reply', 200)) return;
+  tone({ freq: 660, duration: 0.06, gain: 0.035, type: 'sine', slide: 180 });
+  setTimeout(() => tone({ freq: 880, duration: 0.08, gain: 0.03, type: 'sine', slide: -120 }), 70);
+}
+
+export function playDrobeyReact(): void {
+  if (!throttle('drobey-react', 120)) return;
+  tone({ freq: 740, duration: 0.05, gain: 0.03, type: 'triangle', slide: -90 });
+}
+
+export function playOpen(): void {
+  if (!throttle('open', 120)) return;
+  tone({ freq: 520, duration: 0.05, gain: 0.03, type: 'sine', slide: 140 });
+}
+
 export function resetSoundState(): void {
   unlocked = false;
   audioContext = null;

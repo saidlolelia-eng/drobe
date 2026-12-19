@@ -1,5 +1,6 @@
 import { useColorScheme } from 'react-native';
 import { useAppStore } from '../store/useAppStore';
+import { applyColorTheme } from '../lib/themes';
 
 export interface ColorTokens {
   primary: string;
@@ -122,10 +123,12 @@ export const APP_MAX_WIDTH = 520;
 
 export function useTheme() {
   const preference = useAppStore((s) => s.profile.theme);
+  const colorTheme = useAppStore((s) => s.profile.colorTheme ?? 'lavender');
   const system = useColorScheme();
   const mode = preference === 'system' ? (system === 'dark' ? 'dark' : 'light') : preference;
   const dark = mode === 'dark';
-  return { colors: dark ? darkColors : lightColors, dark, mode, preference };
+  const base = dark ? darkColors : lightColors;
+  return { colors: applyColorTheme(base, colorTheme), dark, mode, preference, colorTheme };
 }
 
 export const shadows = {

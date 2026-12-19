@@ -43,8 +43,10 @@ export type Occasion = 'Casual' | 'Work' | 'Date night' | 'Party' | 'Formal' | '
 export type Weather = 'Warm' | 'Mild' | 'Cool' | 'Cold' | 'Rainy';
 
 export type ThemePreference = 'system' | 'light' | 'dark';
+export type ColorThemeName = 'lavender' | 'gold' | 'diamond' | 'navy' | 'rose' | 'emerald' | 'sunset' | 'mint';
+export type FontPreference = 'drobe' | 'system' | 'serif' | 'rounded' | 'mono';
 
-export type ClosetViewMode = 'grid' | 'slider' | 'closet3d';
+export type ClosetViewMode = 'grid' | 'slider' | 'laundry';
 export type ClosetMode = ClosetViewMode;
 
 export type OutfitSlot = 'top' | 'bottom' | 'outer' | 'shoes' | 'accessory' | 'dress';
@@ -64,6 +66,8 @@ export interface ClothingItem {
   favorite: boolean;
   notes: string;
   createdAt: string;
+  dirty?: boolean;
+  laundryAt?: string;
   wearCount: number;
   lastWornAt?: string;
 }
@@ -138,6 +142,8 @@ export interface Profile {
   name: string;
   onboarded: boolean;
   theme: ThemePreference;
+  colorTheme?: ColorThemeName;
+  font?: FontPreference;
 }
 
 export interface PersistedState {

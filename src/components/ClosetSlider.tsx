@@ -8,7 +8,7 @@ import { AppText } from './AppText';
 import { Button } from './Button';
 import { EmptyState } from './EmptyState';
 import { GarmentImage } from './GarmentImage';
-import { mapClosetItemsToNodes, nodePosition, hasCloset3DSupport } from '../lib/closetData';
+import { mapClosetItemsToNodes, nodePosition } from '../lib/closetData';
 import { isTap, type PointerPoint } from '../lib/dragTap';
 import { playTick, playSelect } from '../lib/sounds';
 
@@ -114,16 +114,6 @@ export function ClosetSlider({ items, onSelectItem, onAdd }: Closet3DProps) {
       <View style={{ padding: 24 }}>
         <AppText variant="body" color={colors.textSecondary} align="center">
 Slider view is available in the web version.
-        </AppText>
-      </View>
-    );
-  }
-
-  if (!hasCloset3DSupport()) {
-    return (
-      <View style={{ padding: 24, alignItems: 'center' }}>
-        <AppText variant="body" color={colors.textSecondary} align="center">
-Slider view is not available on this device. Use the grid view instead.
         </AppText>
       </View>
     );

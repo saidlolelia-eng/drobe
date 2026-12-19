@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, type TextProps, type TextStyle } from 'react-native';
 import { useTheme } from '../theme';
+import { useAppStore } from '../store/useAppStore';
+import { getFontStyle } from '../lib/fonts';
 
 export type TextVariant =
   | 'display'
@@ -42,10 +44,12 @@ interface AppTextProps extends TextProps {
 
 export function AppText({ variant = 'body', color, align, style, children, ...rest }: AppTextProps) {
   const { colors } = useTheme();
+  const fontPreference = useAppStore((s) => s.profile.font ?? 'drobe');
+  const fontStyle = getFontStyle(variant, fontPreference) as any;
   return (
     <Text
       {...rest}
-      style={[styles.base, VARIANTS[variant], { color: color ?? colors.text }, align ? { textAlign: align } : null, style]}
+      style={[styles.base, VARIANTS[variant], fontStyle, { color: color ?? colors.text }, align ? { textAlign: align } : null, style]}
     >
       {children}
     </Text>
