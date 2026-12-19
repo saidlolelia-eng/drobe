@@ -258,7 +258,7 @@ export function SettingsSheet({ visible, onClose, onOpenAiSetup }: SettingsSheet
 
         <View style={styles.section}>
           <AppText variant="label" color={colors.textSecondary}>
-            WHAT'S NEW IN 1.2.5
+            WHAT'S NEW IN 1.2.6
           </AppText>
           <View style={[styles.dataCard, { backgroundColor: colors.secondaryBg, borderColor: colors.border }]}>
             <Ionicons name="sparkles-outline" size={20} color={colors.accentDeep} />
@@ -269,7 +269,7 @@ export function SettingsSheet({ visible, onClose, onOpenAiSetup }: SettingsSheet
               </AppText>
               <AppText variant="smallMedium">Batch mode</AppText>
               <AppText variant="caption" color={colors.textSecondary}>
-                Scan several clothing photos at once; Drobey saves them to your closet.
+                Scan several clothing photos at once; folded stacks and piles are counted piece by piece.
               </AppText>
               <AppText variant="smallMedium">Cleaner look</AppText>
               <AppText variant="caption" color={colors.textSecondary}>

@@ -24,7 +24,7 @@ import { pickClothingImage, pickMultipleClothingImages, type ImageSource } from 
 import { analyzeClothingWithAi, analyzeClothingBatchWithAi } from '../lib/ai';
 import { isDemoImage } from '../lib/demoImages';
 import { removeBackground, cropImage } from '../lib/background';
-import { normalizeBatchItems } from '../lib/batch';
+import { normalizeBatchItems, mergeBatchItems, expandBox, shouldRescanRegion, dedupeRegions, mapBoxFromCrop } from '../lib/batch';
 import { AiSetupSheet } from '../components/AiSetupSheet';
 import { AppText } from '../components/AppText';
 import { Button } from '../components/Button';
@@ -238,9 +238,41 @@ export function AddItemScreen({ editItemId }: AddItemScreenProps) {
         if (result.quality === 'poor') {
           errorMessage = result.note || 'Photo too blurry or dark to read.';
         }
-        const normalized = normalizeBatchItems(result.items);
-        for (const d of normalized) {
-          found += 1;
+        let photoItems = normalizeBatchItems(result.items);
+
+        // Second pass: crop dense regions (stacks, piles, shelves, racks) and rescan them.
+        if (result.quality !== 'poor' && (photoItems.length < 12 || photoItems.some(shouldRescanRegion))) {
+          let regions = photoItems.filter(shouldRescanRegion).map((item) => expandBox(item.box));
+          if (regions.length === 0) {
+            regions = [
+              { x: 0, y: 0, width: 0.55, height: 0.55 },
+              { x: 0.45, y: 0, width: 0.55, height: 0.55 },
+              { x: 0, y: 0.45, width: 0.55, height: 0.55 },
+              { x: 0.45, y: 0.45, width: 0.55, height: 0.55 },
+            ];
+          }
+          regions = dedupeRegions(regions).slice(0, 4);
+          for (const region of regions) {
+            try {
+              const croppedDataUrl = await cropImage(uris[i], region);
+              if (croppedDataUrl && croppedDataUrl !== uris[i]) {
+                const cropResult = await analyzeClothingBatchWithAi(croppedDataUrl);
+                if (cropResult.quality !== 'poor') {
+                  const cropItems = normalizeBatchItems(cropResult.items).map((item) => ({
+                    ...item,
+                    box: mapBoxFromCrop(region, item.box),
+                  }));
+                  photoItems = mergeBatchItems(photoItems, cropItems);
+                }
+              }
+            } catch {
+              // Keep the first-pass items if a crop pass fails.
+            }
+          }
+        }
+
+        found = photoItems.length;
+        for (const d of photoItems) {
           // crop + background removal (web); fallback to original photo on native/failure
           let imageUri = uris[i];
           try {
