@@ -4,6 +4,41 @@
  * Works on web via canvas flood-fill from the corners. On native, returns
  * the original image unchanged (no canvas available).
  */
+export async function cropImage(imageDataUrl: string, box: { x: number; y: number; width: number; height: number }): Promise<string> {
+  if (typeof document === 'undefined') return imageDataUrl;
+  if (!imageDataUrl.startsWith('data:image/')) return imageDataUrl;
+  const x = Math.max(0, Math.min(1, box.x));
+  const y = Math.max(0, Math.min(1, box.y));
+  const w = Math.max(0.01, Math.min(1 - x, box.width));
+  const h = Math.max(0.01, Math.min(1 - y, box.height));
+  return new Promise<string>((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const sx = Math.round(x * img.width);
+        const sy = Math.round(y * img.height);
+        const sw = Math.max(1, Math.round(w * img.width));
+        const sh = Math.max(1, Math.round(h * img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = sw;
+        canvas.height = sh;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(imageDataUrl);
+          return;
+        }
+        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+        resolve(canvas.toDataURL('image/png'));
+      } catch {
+        resolve(imageDataUrl);
+      }
+    };
+    img.onerror = () => resolve(imageDataUrl);
+    img.src = imageDataUrl;
+  });
+}
+
 export async function removeBackground(imageDataUrl: string): Promise<string> {
   if (typeof document === 'undefined') return imageDataUrl;
   if (!imageDataUrl.startsWith('data:image/')) return imageDataUrl;

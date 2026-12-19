@@ -137,6 +137,25 @@ export async function analyzeClothingWithAi(imageDataUrl: string): Promise<Analy
   return data.item;
 }
 
+export interface BatchDetectedItem extends AnalyzedClothing {
+  box: { x: number; y: number; width: number; height: number };
+}
+
+export async function analyzeClothingBatchWithAi(
+  imageDataUrl: string,
+): Promise<{ quality: 'good' | 'poor'; note: string; items: BatchDetectedItem[] }> {
+  const data = await requestJson<{ quality?: string; note?: string; items?: BatchDetectedItem[] }>(
+    '/api/ai/analyze-clothing-batch',
+    { imageDataUrl },
+    120_000,
+  );
+  return {
+    quality: data.quality === 'poor' ? 'poor' : 'good',
+    note: typeof data.note === 'string' ? data.note : '',
+    items: Array.isArray(data.items) ? data.items : [],
+  };
+}
+
 export async function chatWithDrobey(params: {
   messages: Array<{ role: 'user' | 'assistant'; content: string }>;
   items: ClothingItem[];

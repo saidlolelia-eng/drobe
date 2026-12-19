@@ -21,9 +21,10 @@ import {
   STYLES,
 } from '../lib/constants';
 import { pickClothingImage, pickMultipleClothingImages, type ImageSource } from '../lib/images';
-import { analyzeClothingWithAi } from '../lib/ai';
+import { analyzeClothingWithAi, analyzeClothingBatchWithAi } from '../lib/ai';
 import { isDemoImage } from '../lib/demoImages';
-import { removeBackground } from '../lib/background';
+import { removeBackground, cropImage } from '../lib/background';
+import { normalizeBatchItems } from '../lib/batch';
 import { AiSetupSheet } from '../components/AiSetupSheet';
 import { AppText } from '../components/AppText';
 import { Button } from '../components/Button';
@@ -116,10 +117,28 @@ export function AddItemScreen({ editItemId }: AddItemScreenProps) {
   const [photoSheetOpen, setPhotoSheetOpen] = useState(false);
   const [setupOpen, setSetupOpen] = useState(false);
 
-  type BatchEntry = { uri: string; status: 'pending' | 'analyzing' | 'done' | 'error'; error?: string };
+  type ReviewItem = {
+    uid: string;
+    photoIndex: number;
+    imageUri: string;
+    selected: boolean;
+    name: string;
+    category: Category;
+    type: string;
+    color: string;
+    colorHex: string;
+    secondaryColors: string[];
+    pattern: Pattern;
+    seasons: Season[];
+    styles: Style[];
+    notes: string;
+  };
+  type PhotoProgress = { uri: string; status: 'pending' | 'analyzing' | 'done' | 'error'; count: number; note?: string; error?: string };
   const [batchMode, setBatchMode] = useState(false);
-  const [batchEntries, setBatchEntries] = useState<BatchEntry[]>([]);
+  const [photoProgress, setPhotoProgress] = useState<PhotoProgress[]>([]);
+  const [reviewItems, setReviewItems] = useState<ReviewItem[]>([]);
   const [batchRunning, setBatchRunning] = useState(false);
+  const [batchSaving, setBatchSaving] = useState(false);
 
   const colorOptions = useMemo(() => {
     if (form.color && !COLORS.some((c) => c.name.toLowerCase() === form.color.toLowerCase())) {
@@ -196,59 +215,79 @@ export function AddItemScreen({ editItemId }: AddItemScreenProps) {
   };
 
   const runBatch = async (uris: string[]) => {
-    const entries: BatchEntry[] = uris.map((uri) => ({ uri, status: 'pending' }));
-    setBatchEntries(entries);
     setBatchMode(true);
     setBatchRunning(true);
+    setReviewItems([]);
+    const progress: PhotoProgress[] = uris.map((uri) => ({ uri, status: 'pending', count: 0 }));
+    setPhotoProgress(progress);
+
+    let allItems: ReviewItem[] = [];
     for (let i = 0; i < uris.length; i++) {
-      setBatchEntries((prev) => prev.map((e, idx) => (idx === i ? { ...e, status: 'analyzing' } : e)));
-      let result: any = null;
+      setPhotoProgress((prev) => prev.map((p, idx) => (idx === i ? { ...p, status: 'analyzing' } : p)));
       let errorMessage: string | undefined;
+      let found = 0;
+      let note = '';
       try {
         const status = useAppStore.getState().aiStatus;
-        if (!status.configured) {
-          await refreshAiStatus();
+        if (!status.configured) await refreshAiStatus();
+        if (!useAppStore.getState().aiStatus.configured) {
+          throw new Error('Drobey AI is not connected.');
         }
-        if (useAppStore.getState().aiStatus.configured) {
-          result = await analyzeClothingWithAi(uris[i]);
+        const result = await analyzeClothingBatchWithAi(uris[i]);
+        note = result.note;
+        if (result.quality === 'poor') {
+          errorMessage = result.note || 'Photo too blurry or dark to read.';
+        }
+        const normalized = normalizeBatchItems(result.items);
+        for (const d of normalized) {
+          found += 1;
+          // crop + background removal (web); fallback to original photo on native/failure
+          let imageUri = uris[i];
+          try {
+            const cropped = await cropImage(uris[i], d.box);
+            const cleaned = await removeBackground(cropped);
+            imageUri = cleaned;
+          } catch {
+            imageUri = uris[i];
+          }
+          allItems = [
+            ...allItems,
+            {
+              uid: `rev_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+              photoIndex: i,
+              imageUri,
+              selected: true,
+              name: d.name || 'New piece',
+              category: d.category as Category,
+              type: d.type || 'T-shirt',
+              color: d.color || 'Grey',
+              colorHex: d.colorHex || '#808080',
+              secondaryColors: d.secondaryColors ?? [],
+              pattern: d.pattern as Pattern,
+              seasons: (d.seasons?.length ? d.seasons : ['All seasons']) as Season[],
+              styles: (d.styles?.length ? d.styles : ['Classic']) as Style[],
+              notes: d.notes ?? '',
+            },
+          ];
+          setReviewItems([...allItems]);
         }
       } catch (error) {
         errorMessage = error instanceof Error ? error.message : 'Could not analyze this photo.';
       }
-      const formResult = result ?? {
-        name: 'New piece',
-        category: 'T-shirts',
-        type: 'T-shirt',
-        color: 'Grey',
-        colorHex: '#808080',
-        secondaryColors: [],
-        pattern: 'Solid',
-        seasons: ['All seasons'],
-        styles: ['Classic'],
-        notes: '',
-      };
-      addItem({
-        name: formResult.name || 'New piece',
-        category: formResult.category,
-        type: formResult.type,
-        color: formResult.color,
-        colorHex: formResult.colorHex,
-        secondaryColors: formResult.secondaryColors ?? [],
-        pattern: formResult.pattern,
-        seasons: formResult.seasons?.length ? formResult.seasons : ['All seasons'],
-        styles: formResult.styles?.length ? formResult.styles : ['Classic'],
-        imageUri: uris[i],
-        favorite: false,
-        notes: formResult.notes ?? '',
-      });
-      setBatchEntries((prev) =>
-        prev.map((e, idx) =>
-          idx === i ? { ...e, status: errorMessage ? 'error' : 'done', error: errorMessage } : e,
+      setPhotoProgress((prev) =>
+        prev.map((p, idx) =>
+          idx === i
+            ? { ...p, status: errorMessage && found === 0 ? 'error' : 'done', count: found, note, error: errorMessage }
+            : p,
         ),
       );
     }
     setBatchRunning(false);
-    showToast('Batch scan finished. Review your closet.', 'success');
+    if (allItems.length === 0) {
+      showToast('No pieces found. Try a clearer photo.', 'error');
+    } else {
+      showToast(`Found ${allItems.length} piece${allItems.length === 1 ? '' : 's'}. Review before saving.`, 'success');
+    }
   };
 
   const startBatchPick = async () => {
@@ -260,6 +299,60 @@ export function AddItemScreen({ editItemId }: AddItemScreenProps) {
     } catch (error) {
       setPickError(error instanceof Error ? error.message : 'Could not open those photos.');
     }
+  };
+
+  const saveBatchReview = async () => {
+    const selected = reviewItems.filter((r) => r.selected);
+    if (!selected.length) {
+      showToast('Select at least one piece to save.', 'error');
+      return;
+    }
+    setBatchSaving(true);
+    for (const r of selected) {
+      addItem({
+        name: r.name.trim() || 'New piece',
+        category: r.category,
+        type: r.type.trim() || r.category,
+        color: r.color,
+        colorHex: r.colorHex,
+        secondaryColors: r.secondaryColors,
+        pattern: r.pattern,
+        seasons: r.seasons,
+        styles: r.styles,
+        imageUri: r.imageUri,
+        favorite: false,
+        notes: r.notes.trim(),
+      });
+    }
+    setBatchSaving(false);
+    showToast(`Saved ${selected.length} piece${selected.length === 1 ? '' : 's'} to your closet.`, 'success');
+    setBatchMode(false);
+    setPhotoProgress([]);
+    setReviewItems([]);
+    navigation.navigateTab('closet');
+  };
+
+  const addMissedPiece = () => {
+    const uri = photoProgress[0]?.uri ?? '';
+    setReviewItems((prev) => [
+      ...prev,
+      {
+        uid: `rev_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+        photoIndex: 0,
+        imageUri: uri,
+        selected: true,
+        name: 'New piece',
+        category: 'T-shirts',
+        type: 'T-shirt',
+        color: 'Grey',
+        colorHex: '#808080',
+        secondaryColors: [],
+        pattern: 'Solid',
+        seasons: ['All seasons'],
+        styles: ['Classic'],
+        notes: '',
+      },
+    ]);
   };
 
   const selectCategory = (category: Category) => {
@@ -423,29 +516,92 @@ export function AddItemScreen({ editItemId }: AddItemScreenProps) {
             <Ionicons name="chevron-forward" size={19} color={colors.textMuted} />
           </Pressable>
 
-          {batchMode && batchEntries.length > 0 ? (
-            <View style={[styles.tipCard, { backgroundColor: colors.secondaryBg, borderColor: colors.border }]}>
-              {batchEntries.map((e, idx) => (
-                <View key={idx} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 }}>
+          {batchMode ? (
+            <View style={{ gap: 12, marginTop: 12 }}>
+              <View style={[styles.tipCard, { backgroundColor: colors.warningSoft, borderColor: colors.border }]}>
+                <Ionicons name="information-circle-outline" size={19} color={colors.warning} />
+                <AppText variant="small" color={colors.textSecondary} style={{ flex: 1 }}>
+                  Batch scan can be wrong or miss pieces. Check the list below before saving.
+                </AppText>
+              </View>
+
+              {photoProgress.map((p, idx) => (
+                <View key={idx} style={[styles.analysisCard, { backgroundColor: colors.secondaryBg }]}>
                   <Ionicons
-                    name={e.status === 'done' ? 'checkmark-circle' : e.status === 'error' ? 'alert-circle' : e.status === 'analyzing' ? 'hourglass-outline' : 'ellipse-outline'}
-                    size={18}
-                    color={e.status === 'error' ? colors.danger : colors.accentDeep}
+                    name={p.status === 'done' ? 'checkmark-circle' : p.status === 'error' ? 'alert-circle' : p.status === 'analyzing' ? 'hourglass-outline' : 'ellipse-outline'}
+                    size={20}
+                    color={p.status === 'error' ? colors.danger : colors.accentDeep}
                   />
-                  <AppText variant="small" style={{ flex: 1 }} numberOfLines={1}>
-                    Photo {idx + 1}{e.error ? ` · ${e.error}` : ''}
-                  </AppText>
+                  <View style={{ flex: 1 }}>
+                    <AppText variant="smallMedium">Photo {idx + 1}</AppText>
+                    <AppText variant="caption" color={colors.textSecondary}>
+                      {p.status === 'analyzing'
+                        ? 'Scanning for every piece…'
+                        : p.status === 'error'
+                          ? p.error || 'Could not read this photo.'
+                          : `${p.count} piece${p.count === 1 ? '' : 's'} found${p.note ? ` · ${p.note}` : ''}`}
+                    </AppText>
+                  </View>
                 </View>
               ))}
-              {!batchRunning ? (
-                <Button
-                  label="Done"
-                  onPress={() => {
-                    setBatchMode(false);
-                    setBatchEntries([]);
-                    navigation.navigateTab('closet');
-                  }}
-                />
+
+              {reviewItems.length > 0 ? (
+                <View style={{ gap: 10 }}>
+                  <AppText variant="subtitle">Review detected pieces ({reviewItems.filter((r) => r.selected).length} selected)</AppText>
+                  {reviewItems.map((r) => (
+                    <View key={r.uid} style={[styles.reviewRow, { backgroundColor: colors.secondaryBg, borderColor: colors.border }]}>
+                      <Pressable onPress={() => setReviewItems((prev) => prev.map((x) => (x.uid === r.uid ? { ...x, selected: !x.selected } : x)))}>
+                        <Ionicons name={r.selected ? 'checkbox' : 'square-outline'} size={22} color={r.selected ? colors.accentDeep : colors.textMuted} />
+                      </Pressable>
+                      <GarmentImage uri={r.imageUri} style={{ width: 52, height: 52, borderRadius: 12 }} />
+                      <View style={{ flex: 1, gap: 4 }}>
+                        <InputField
+                          label=""
+                          value={r.name}
+                          onChangeText={(name) => setReviewItems((prev) => prev.map((x) => (x.uid === r.uid ? { ...x, name } : x)))}
+                          placeholder="Name"
+                          maxLength={60}
+                        />
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                          {CATEGORIES.map((cat) => (
+                            <Chip
+                              key={cat}
+                              label={cat}
+                              selected={r.category === cat}
+                              onPress={() => setReviewItems((prev) => prev.map((x) => (x.uid === r.uid ? { ...x, category: cat } : x)))}
+                              small
+                            />
+                          ))}
+                        </View>
+                      </View>
+                      <Pressable onPress={() => setReviewItems((prev) => prev.filter((x) => x.uid !== r.uid))}>
+                        <Ionicons name="trash-outline" size={18} color={colors.danger} />
+                      </Pressable>
+                    </View>
+                  ))}
+                  <Button label="Add a missed piece" icon="add" variant="secondary" onPress={addMissedPiece} />
+                  <Button
+                    label={batchSaving ? 'Saving…' : `Save ${reviewItems.filter((r) => r.selected).length} piece${reviewItems.filter((r) => r.selected).length === 1 ? '' : 's'}`}
+                    icon="checkmark"
+                    size="lg"
+                    loading={batchSaving}
+                    disabled={batchSaving || reviewItems.filter((r) => r.selected).length === 0}
+                    onPress={() => void saveBatchReview()}
+                  />
+                  <Button
+                    label="Cancel"
+                    variant="outline"
+                    onPress={() => {
+                      setBatchMode(false);
+                      setPhotoProgress([]);
+                      setReviewItems([]);
+                    }}
+                  />
+                </View>
+              ) : !batchRunning ? (
+                <AppText variant="small" color={colors.textSecondary}>
+                  No pieces found in these photos.
+                </AppText>
               ) : null}
             </View>
           ) : null}
@@ -1065,5 +1221,13 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     borderWidth: 1,
     padding: 13,
+  },
+  reviewRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+    borderRadius: 16,
+    borderWidth: 1,
+    padding: 10,
   },
 });
