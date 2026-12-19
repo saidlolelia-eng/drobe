@@ -258,11 +258,15 @@ export function SettingsSheet({ visible, onClose, onOpenAiSetup }: SettingsSheet
 
         <View style={styles.section}>
           <AppText variant="label" color={colors.textSecondary}>
-            WHAT'S NEW IN 1.2.2
+            WHAT'S NEW IN 1.2.3
           </AppText>
           <View style={[styles.dataCard, { backgroundColor: colors.secondaryBg, borderColor: colors.border }]}>
             <Ionicons name="sparkles-outline" size={20} color={colors.accentDeep} />
             <View style={{ flex: 1, gap: 4 }}>
+              <AppText variant="smallMedium">Readable themes</AppText>
+              <AppText variant="caption" color={colors.textSecondary}>
+                Fixed white-on-white text in every colour theme, in light and dark mode.
+              </AppText>
               <AppText variant="smallMedium">Faster Drobey</AppText>
               <AppText variant="caption" color={colors.textSecondary}>
                 Shorter prompts and less data make replies arrive sooner.

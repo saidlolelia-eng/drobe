@@ -128,7 +128,7 @@ export function useTheme() {
   const mode = preference === 'system' ? (system === 'dark' ? 'dark' : 'light') : preference;
   const dark = mode === 'dark';
   const base = dark ? darkColors : lightColors;
-  return { colors: applyColorTheme(base, colorTheme), dark, mode, preference, colorTheme };
+  return { colors: applyColorTheme(base, colorTheme, dark), dark, mode, preference, colorTheme };
 }
 
 export const shadows = {

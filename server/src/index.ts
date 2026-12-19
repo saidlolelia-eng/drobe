@@ -230,12 +230,12 @@ app.get('/api/status', (_req: Request, res: Response) => {
     provider: 'Google Gemini',
     textModel: TEXT_MODEL,
     visionModel: VISION_MODEL,
-    version: '1.2.2',
+    version: '1.2.3',
   });
 });
 
 app.get('/api/health', (_req: Request, res: Response) => {
-  res.json({ ok: true, service: 'drobe-ai-proxy', version: '1.2.2', aiConfigured: Boolean(GEMINI_API_KEY) });
+  res.json({ ok: true, service: 'drobe-ai-proxy', version: '1.2.3', aiConfigured: Boolean(GEMINI_API_KEY) });
 });
 
 app.post('/api/ai/analyze-clothing', async (req: Request, res: Response, next: NextFunction) => {
