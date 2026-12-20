@@ -27,7 +27,7 @@ interface BottomNavProps {
 }
 
 export function BottomNav({ active, onChange }: BottomNavProps) {
-  const { colors, dark } = useTheme();
+  const { colors, dark, radius } = useTheme();
   const insets = useSafeAreaInsets();
   const activeIndex = Math.max(0, TABS.findIndex((tab) => tab.key === active));
   const indicator = useRef(new Animated.Value(activeIndex)).current;
@@ -63,6 +63,7 @@ export function BottomNav({ active, onChange }: BottomNavProps) {
           styles.indicator,
           {
             width: `${tabWidthPercent}%`,
+            borderRadius: radius.md,
             backgroundColor: colors.accentSoft,
             left: indicator.interpolate({
               inputRange: [0, TABS.length - 1],
@@ -96,7 +97,7 @@ export function BottomNav({ active, onChange }: BottomNavProps) {
               }}
               style={styles.pressable}
             >
-              <View style={[styles.iconPill, { backgroundColor: selected ? colors.accentSoft : 'transparent' }]}>
+              <View style={[styles.iconPill, { backgroundColor: selected ? colors.accentSoft : 'transparent', borderRadius: radius.md }]}>
                 <Ionicons name={selected ? tab.active : tab.icon} size={21} color={selected ? colors.accentDeep : colors.textMuted} />
               </View>
               <AppText

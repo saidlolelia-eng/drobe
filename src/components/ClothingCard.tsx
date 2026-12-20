@@ -14,7 +14,7 @@ interface ClothingCardProps {
 }
 
 export function ClothingCard({ item, onPress, onToggleFavorite, style }: ClothingCardProps) {
-  const { colors, dark } = useTheme();
+  const { colors, dark, radius } = useTheme();
   return (
     <Pressable
       testID={`clothing-card-${item.id}`}
@@ -23,7 +23,7 @@ export function ClothingCard({ item, onPress, onToggleFavorite, style }: Clothin
       onPress={() => { playCard(); onPress(); }}
       style={({ pressed }) => [
         styles.card,
-        { backgroundColor: colors.surface, borderColor: colors.border, opacity: pressed ? 0.88 : 1 },
+        { backgroundColor: colors.surface, borderColor: colors.border, borderRadius: radius.lg, opacity: pressed ? 0.88 : 1 },
         !dark ? shadows.card : null,
         style,
       ]}

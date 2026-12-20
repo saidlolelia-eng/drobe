@@ -43,7 +43,7 @@ export function InputField({
   returnKeyType,
   minHeight,
 }: InputFieldProps) {
-  const { colors } = useTheme();
+  const { colors, radius } = useTheme();
   return (
     <View style={styles.wrap}>
       {label ? (
@@ -57,6 +57,7 @@ export function InputField({
           {
             backgroundColor: colors.inputBg,
             borderColor: error ? colors.danger : colors.border,
+            borderRadius: radius.md,
             alignItems: multiline ? 'flex-start' : 'center',
             minHeight: minHeight ?? (multiline ? 96 : 50),
           },

@@ -41,7 +41,7 @@ export function Button({
   accessibilityLabel,
   labelColor,
 }: ButtonProps) {
-  const { colors, dark } = useTheme();
+  const { colors, dark, radius } = useTheme();
   const inactive = disabled || loading;
 
   const bg: Record<ButtonVariant, string> = {
@@ -90,6 +90,7 @@ export function Button({
           backgroundColor: bg[variant],
           borderColor: variant === 'outline' ? colors.border : 'transparent',
           borderWidth: variant === 'outline' ? 1.5 : 0,
+          borderRadius: radius.lg,
           opacity: inactive ? 0.45 : pressed ? 0.82 : 1,
           transform: [{ scale: pressed && !inactive ? 0.985 : 1 }],
           alignSelf: fullWidth ? 'stretch' : 'flex-start',

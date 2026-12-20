@@ -101,13 +101,34 @@ export const fonts = {
   displayBold: 'Fraunces_700Bold',
 };
 
-export const radius = {
+const BASE_RADIUS = {
   sm: 10,
   md: 16,
   lg: 22,
   xl: 28,
   pill: 999,
 };
+
+export const radius = BASE_RADIUS;
+
+const CORNER_SCALE: Record<string, number> = {
+  sharp: 0.4,
+  small: 0.7,
+  medium: 1,
+  large: 1.35,
+};
+
+export function radiusFor(corner: string | undefined) {
+  const scale = CORNER_SCALE[corner ?? 'medium'] ?? 1;
+  const round = (value: number) => (value === 999 ? 999 : Math.max(2, Math.round(value * scale)));
+  return {
+    sm: round(BASE_RADIUS.sm),
+    md: round(BASE_RADIUS.md),
+    lg: round(BASE_RADIUS.lg),
+    xl: round(BASE_RADIUS.xl),
+    pill: 999,
+  };
+}
 
 export const spacing = {
   xs: 4,
@@ -124,11 +145,12 @@ export const APP_MAX_WIDTH = 520;
 export function useTheme() {
   const preference = useAppStore((s) => s.profile.theme);
   const colorTheme = useAppStore((s) => s.profile.colorTheme ?? 'lavender');
+  const cornerRadius = useAppStore((s) => s.profile.cornerRadius ?? 'medium');
   const system = useColorScheme();
   const mode = preference === 'system' ? (system === 'dark' ? 'dark' : 'light') : preference;
   const dark = mode === 'dark';
   const base = dark ? darkColors : lightColors;
-  return { colors: applyColorTheme(base, colorTheme, dark), dark, mode, preference, colorTheme };
+  return { colors: applyColorTheme(base, colorTheme, dark), dark, mode, preference, colorTheme, cornerRadius, radius: radiusFor(cornerRadius) };
 }
 
 export const shadows = {

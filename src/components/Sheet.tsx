@@ -24,7 +24,7 @@ interface SheetProps {
 }
 
 export function Sheet({ visible, onClose, title, subtitle, children, scroll = true, testID }: SheetProps) {
-  const { colors } = useTheme();
+  const { colors, radius } = useTheme();
   const insets = useSafeAreaInsets();
 
   const body = scroll ? (
@@ -50,7 +50,7 @@ export function Sheet({ visible, onClose, title, subtitle, children, scroll = tr
           testID={testID}
           style={[
             styles.sheet,
-            { backgroundColor: colors.elevated, borderColor: colors.border, maxHeight: '90%' },
+            { backgroundColor: colors.elevated, borderColor: colors.border, maxHeight: '90%', borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl },
           ]}
         >
           <View style={[styles.handle, { backgroundColor: colors.border }]} />

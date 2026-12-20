@@ -18,7 +18,7 @@ interface ChipProps {
 }
 
 export function Chip({ label, selected = false, onPress, icon, swatch, small = false, disabled = false, testID }: ChipProps) {
-  const { colors } = useTheme();
+  const { colors, radius } = useTheme();
   return (
     <Pressable
       testID={testID}
@@ -33,6 +33,7 @@ export function Chip({ label, selected = false, onPress, icon, swatch, small = f
           borderColor: selected ? colors.primary : colors.border,
           paddingVertical: small ? 7 : 9,
           paddingHorizontal: small ? 11 : 14,
+          borderRadius: radius.lg,
           opacity: disabled ? 0.4 : pressed ? 0.8 : 1,
         },
       ]}

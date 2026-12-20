@@ -152,7 +152,7 @@ export interface Profile {
   theme: ThemePreference;
   colorTheme?: ColorThemeName;
   font?: FontPreference;
-  cornerRadius?: 'sm' | 'md' | 'lg';
+  cornerRadius?: 'sharp' | 'small' | 'medium' | 'large';
   textSize?: 'sm' | 'md' | 'lg';
 }
 

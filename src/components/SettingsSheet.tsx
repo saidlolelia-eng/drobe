@@ -27,7 +27,7 @@ const THEME_OPTIONS: Array<{ key: ThemePreference; label: string; icon: keyof ty
 ];
 
 export function SettingsSheet({ visible, onClose, onOpenAiSetup }: SettingsSheetProps) {
-  const { colors } = useTheme();
+  const { colors, radius } = useTheme();
   const navigation = useNavigation();
   const profile = useAppStore((s) => s.profile);
   const aiStatus = useAppStore((s) => s.aiStatus);
@@ -48,7 +48,7 @@ export function SettingsSheet({ visible, onClose, onOpenAiSetup }: SettingsSheet
   const setSoundEnabled = useAppStore((s) => s.setSoundEnabled);
   const colorTheme = profile.colorTheme ?? 'lavender';
   const fontPreference = profile.font ?? 'drobe';
-  const cornerRadius = profile.cornerRadius ?? 'md';
+  const cornerRadius = profile.cornerRadius ?? 'medium';
   const textSize = profile.textSize ?? 'md';
 
   const [name, setName] = useState(profile.name);
@@ -115,11 +115,12 @@ export function SettingsSheet({ visible, onClose, onOpenAiSetup }: SettingsSheet
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
                   onPress={() => setThemePreference(option.key)}
-                  style={[
+                                      style={[
                     styles.themeOption,
                     {
                       backgroundColor: selected ? colors.primary : colors.inputBg,
                       borderColor: selected ? colors.primary : colors.border,
+                      borderRadius: radius.md,
                     },
                   ]}
                 >
@@ -146,9 +147,9 @@ export function SettingsSheet({ visible, onClose, onOpenAiSetup }: SettingsSheet
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
                   onPress={() => setColorTheme(theme.key)}
-                  style={[
+                                      style={[
                     styles.colorThemeOption,
-                    { borderColor: selected ? colors.primary : colors.border, backgroundColor: selected ? colors.accentSoft : colors.inputBg },
+                    { borderColor: selected ? colors.primary : colors.border, backgroundColor: selected ? colors.accentSoft : colors.inputBg, borderRadius: radius.md },
                   ]}
                 >
                   <View style={[styles.colorThemeSwatch, { backgroundColor: theme.preview }]} />
@@ -174,9 +175,9 @@ export function SettingsSheet({ visible, onClose, onOpenAiSetup }: SettingsSheet
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
                   onPress={() => setFontPreference(option.key)}
-                  style={[
+                                      style={[
                     styles.fontOption,
-                    { backgroundColor: selected ? colors.primary : colors.inputBg, borderColor: selected ? colors.primary : colors.border },
+                    { backgroundColor: selected ? colors.primary : colors.inputBg, borderColor: selected ? colors.primary : colors.border, borderRadius: radius.md },
                   ]}
                 >
                   <AppText variant="body" color={selected ? colors.onPrimary : colors.text} style={{ fontFamily: option.key === 'drobe' ? 'DMSans_600SemiBold' : undefined }}>
@@ -225,9 +226,10 @@ export function SettingsSheet({ visible, onClose, onOpenAiSetup }: SettingsSheet
           </View>
           <View style={styles.themeRow}>
             {([
-              { key: 'sm', label: 'Tight' },
-              { key: 'md', label: 'Default' },
-              { key: 'lg', label: 'Round' },
+              { key: 'sharp', label: 'Sharp' },
+              { key: 'small', label: 'Small' },
+              { key: 'medium', label: 'Medium' },
+              { key: 'large', label: 'Large' },
             ] as const).map((option) => {
               const selected = cornerRadius === option.key;
               return (
@@ -261,7 +263,7 @@ export function SettingsSheet({ visible, onClose, onOpenAiSetup }: SettingsSheet
             onPress={openInstall}
             style={({ pressed }) => [
               styles.installRow,
-              { backgroundColor: colors.accentSoft, borderColor: colors.border, opacity: pressed ? 0.8 : 1 },
+              { backgroundColor: colors.accentSoft, borderColor: colors.border, borderRadius: radius.md, opacity: pressed ? 0.8 : 1 },
             ]}
           >
             <View style={[styles.installIcon, { backgroundColor: colors.accent }]}>
@@ -312,7 +314,7 @@ export function SettingsSheet({ visible, onClose, onOpenAiSetup }: SettingsSheet
             onPress={() => setSoundEnabled(!soundEnabled)}
             style={({ pressed }) => [
               styles.installRow,
-              { backgroundColor: colors.secondaryBg, borderColor: colors.border, opacity: pressed ? 0.8 : 1 },
+              { backgroundColor: colors.secondaryBg, borderColor: colors.border, borderRadius: radius.md, opacity: pressed ? 0.8 : 1 },
             ]}
           >
             <View style={[styles.installIcon, { backgroundColor: colors.accentSoft }]}>
@@ -332,7 +334,7 @@ export function SettingsSheet({ visible, onClose, onOpenAiSetup }: SettingsSheet
           <AppText variant="label" color={colors.textSecondary}>
             WHAT'S NEW IN 1.2.5
           </AppText>
-          <View style={[styles.dataCard, { backgroundColor: colors.secondaryBg, borderColor: colors.border }]}>
+          <View style={[styles.dataCard, { backgroundColor: colors.secondaryBg, borderColor: colors.border, borderRadius: radius.md }]}>
             <Ionicons name="sparkles-outline" size={20} color={colors.accentDeep} />
             <View style={{ flex: 1, gap: 4 }}>
               <AppText variant="smallMedium">Official release</AppText>
@@ -370,7 +372,7 @@ export function SettingsSheet({ visible, onClose, onOpenAiSetup }: SettingsSheet
             onPress={() => openLegal('privacy')}
             style={({ pressed }) => [
               styles.installRow,
-              { backgroundColor: colors.secondaryBg, borderColor: colors.border, opacity: pressed ? 0.8 : 1 },
+              { backgroundColor: colors.secondaryBg, borderColor: colors.border, borderRadius: radius.md, opacity: pressed ? 0.8 : 1 },
             ]}
           >
             <View style={[styles.installIcon, { backgroundColor: colors.accentSoft }]}>
@@ -391,7 +393,7 @@ export function SettingsSheet({ visible, onClose, onOpenAiSetup }: SettingsSheet
             onPress={() => openLegal('terms')}
             style={({ pressed }) => [
               styles.installRow,
-              { backgroundColor: colors.secondaryBg, borderColor: colors.border, opacity: pressed ? 0.8 : 1 },
+              { backgroundColor: colors.secondaryBg, borderColor: colors.border, borderRadius: radius.md, opacity: pressed ? 0.8 : 1 },
             ]}
           >
             <View style={[styles.installIcon, { backgroundColor: colors.accentSoft }]}>
@@ -411,7 +413,7 @@ export function SettingsSheet({ visible, onClose, onOpenAiSetup }: SettingsSheet
           <AppText variant="label" color={colors.textSecondary}>
             YOUR DATA
           </AppText>
-          <View style={[styles.dataCard, { backgroundColor: colors.secondaryBg, borderColor: colors.border }]}>
+          <View style={[styles.dataCard, { backgroundColor: colors.secondaryBg, borderColor: colors.border, borderRadius: radius.md }]}>
             <Ionicons name="phone-portrait-outline" size={20} color={colors.accentDeep} />
             <AppText variant="small" color={colors.textSecondary} style={{ flex: 1 }}>
               {items.length} pieces, {outfits.length} outfits and {plans.length} planned {plans.length === 1 ? 'day' : 'days'} are stored on this device only.
