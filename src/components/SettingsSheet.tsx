@@ -38,6 +38,8 @@ export function SettingsSheet({ visible, onClose, onOpenAiSetup }: SettingsSheet
   const setThemePreference = useAppStore((s) => s.setThemePreference);
   const setColorTheme = useAppStore((s) => s.setColorTheme);
   const setFontPreference = useAppStore((s) => s.setFontPreference);
+  const setCornerRadius = useAppStore((s) => s.setCornerRadius);
+  const setTextSize = useAppStore((s) => s.setTextSize);
   const resetApp = useAppStore((s) => s.resetApp);
   const refreshAiStatus = useAppStore((s) => s.refreshAiStatus);
   const showToast = useAppStore((s) => s.showToast);
@@ -46,6 +48,8 @@ export function SettingsSheet({ visible, onClose, onOpenAiSetup }: SettingsSheet
   const setSoundEnabled = useAppStore((s) => s.setSoundEnabled);
   const colorTheme = profile.colorTheme ?? 'lavender';
   const fontPreference = profile.font ?? 'drobe';
+  const cornerRadius = profile.cornerRadius ?? 'md';
+  const textSize = profile.textSize ?? 'md';
 
   const [name, setName] = useState(profile.name);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -192,6 +196,62 @@ export function SettingsSheet({ visible, onClose, onOpenAiSetup }: SettingsSheet
 
         <View style={styles.section}>
           <AppText variant="label" color={colors.textSecondary}>
+            CUSTOMIZATION
+          </AppText>
+          <View style={styles.themeRow}>
+            {([
+              { key: 'sm', label: 'Small' },
+              { key: 'md', label: 'Medium' },
+              { key: 'lg', label: 'Large' },
+            ] as const).map((option) => {
+              const selected = textSize === option.key;
+              return (
+                <Pressable
+                  key={option.key}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  onPress={() => setTextSize(option.key)}
+                  style={[
+                    styles.themeOption,
+                    { backgroundColor: selected ? colors.primary : colors.inputBg, borderColor: selected ? colors.primary : colors.border },
+                  ]}
+                >
+                  <AppText variant="smallMedium" color={selected ? colors.onPrimary : colors.text}>
+                    Text {option.label}
+                  </AppText>
+                </Pressable>
+              );
+            })}
+          </View>
+          <View style={styles.themeRow}>
+            {([
+              { key: 'sm', label: 'Tight' },
+              { key: 'md', label: 'Default' },
+              { key: 'lg', label: 'Round' },
+            ] as const).map((option) => {
+              const selected = cornerRadius === option.key;
+              return (
+                <Pressable
+                  key={option.key}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  onPress={() => setCornerRadius(option.key)}
+                  style={[
+                    styles.themeOption,
+                    { backgroundColor: selected ? colors.primary : colors.inputBg, borderColor: selected ? colors.primary : colors.border },
+                  ]}
+                >
+                  <AppText variant="smallMedium" color={selected ? colors.onPrimary : colors.text}>
+                    Corners {option.label}
+                  </AppText>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+
+        <View style={styles.section}>
+          <AppText variant="label" color={colors.textSecondary}>
             APP
           </AppText>
           <Pressable
@@ -270,34 +330,30 @@ export function SettingsSheet({ visible, onClose, onOpenAiSetup }: SettingsSheet
 
         <View style={styles.section}>
           <AppText variant="label" color={colors.textSecondary}>
-            WHAT'S NEW IN 1.2.3
+            WHAT'S NEW IN 1.2.5
           </AppText>
           <View style={[styles.dataCard, { backgroundColor: colors.secondaryBg, borderColor: colors.border }]}>
             <Ionicons name="sparkles-outline" size={20} color={colors.accentDeep} />
             <View style={{ flex: 1, gap: 4 }}>
-              <AppText variant="smallMedium">Outfit history</AppText>
+              <AppText variant="smallMedium">Official release</AppText>
               <AppText variant="caption" color={colors.textSecondary}>
-                Drobey remembers what you wore and avoids repeating the same look.
+                Drobe is officially released as a finished app. All core features are in place.
               </AppText>
-              <AppText variant="smallMedium">Batch mode</AppText>
+              <AppText variant="smallMedium">Final bug fixes</AppText>
               <AppText variant="caption" color={colors.textSecondary}>
-                Scan several clothing photos at once; folded stacks and piles are counted piece by piece.
+                Theme contrast, photo upload, background removal, batch scan, outfit history, calendar, Drobey chat, Laundry and Slider reviewed and fixed.
               </AppText>
-              <AppText variant="smallMedium">Cleaner look</AppText>
+              <AppText variant="smallMedium">More tests</AppText>
               <AppText variant="caption" color={colors.textSecondary}>
-                Tidier spacing, alignment and empty states across the app.
+                Store logic, batch merge, outfit history, theme contrast and route checks are covered by tests.
               </AppText>
-              <AppText variant="smallMedium">Privacy and terms</AppText>
+              <AppText variant="smallMedium">Cleaner UI</AppText>
               <AppText variant="caption" color={colors.textSecondary}>
-                Clear privacy policy and terms of service, available in Settings.
+                Spacing, alignment, headings, button sizes, icons, empty states and loading states polished.
               </AppText>
-              <AppText variant="smallMedium">Better security</AppText>
+              <AppText variant="smallMedium">More themes, fonts and customization</AppText>
               <AppText variant="caption" color={colors.textSecondary}>
-                Stricter checks and rate limits protect your Gemini key.
-              </AppText>
-              <AppText variant="smallMedium">Remove background</AppText>
-              <AppText variant="caption" color={colors.textSecondary}>
-                Clothing photos get a clean cut-out in your closet.
+                Ocean, Cherry, Forest, Sand, Midnight and Candy themes, plus new fonts and controls for corner roundness, text size and sound.
               </AppText>
             </View>
           </View>

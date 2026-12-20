@@ -26,7 +26,7 @@ function makeId(prefix: string): string {
 }
 
 function defaultProfile(): Profile {
-  return { name: '', onboarded: false, theme: 'system', colorTheme: 'lavender', font: 'drobe' };
+  return { name: '', onboarded: false, theme: 'system', colorTheme: 'lavender', font: 'drobe', cornerRadius: 'md', textSize: 'md' };
 }
 
 function defaultData(): PersistedState {
@@ -74,6 +74,8 @@ function normalizePersisted(raw: Partial<PersistedState> | null): PersistedState
       theme: raw.profile?.theme === 'light' || raw.profile?.theme === 'dark' || raw.profile?.theme === 'system' ? raw.profile.theme : 'system',
       colorTheme: (raw.profile?.colorTheme as any) ?? 'lavender',
       font: (raw.profile?.font as any) ?? 'drobe',
+      cornerRadius: (raw.profile?.cornerRadius as any) ?? 'md',
+      textSize: (raw.profile?.textSize as any) ?? 'md',
       onboarded: Boolean(raw.profile?.onboarded),
       name: typeof raw.profile?.name === 'string' ? raw.profile.name : '',
     },
@@ -136,6 +138,8 @@ export interface AppStore extends PersistedState {
   setClosetViewMode: (value: ClosetViewMode) => void;
   setColorTheme: (value: ColorThemeName) => void;
   setFontPreference: (value: FontPreference) => void;
+  setCornerRadius: (value: 'sm' | 'md' | 'lg') => void;
+  setTextSize: (value: 'sm' | 'md' | 'lg') => void;
   setSoundEnabled: (value: boolean) => void;
 }
 
@@ -420,6 +424,16 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
   setFontPreference: (value) => {
     set((state) => ({ profile: { ...state.profile, font: value } }));
+    queuePersist(get, set);
+  },
+
+  setCornerRadius: (value) => {
+    set((state) => ({ profile: { ...state.profile, cornerRadius: value } }));
+    queuePersist(get, set);
+  },
+
+  setTextSize: (value) => {
+    set((state) => ({ profile: { ...state.profile, textSize: value } }));
     queuePersist(get, set);
   },
 

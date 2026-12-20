@@ -42,14 +42,20 @@ interface AppTextProps extends TextProps {
   align?: TextStyle['textAlign'];
 }
 
+const TEXT_SIZE_SCALE: Record<string, number> = { sm: 0.9, md: 1, lg: 1.12 };
+
 export function AppText({ variant = 'body', color, align, style, children, ...rest }: AppTextProps) {
   const { colors } = useTheme();
   const fontPreference = useAppStore((s) => s.profile.font ?? 'drobe');
+  const textSize = useAppStore((s) => s.profile.textSize ?? 'md');
   const fontStyle = getFontStyle(variant, fontPreference) as any;
+  const scale = TEXT_SIZE_SCALE[textSize] ?? 1;
+  const base = VARIANTS[variant];
+  const scaled = scale === 1 ? base : { ...base, fontSize: Math.round((base.fontSize ?? 15) * scale), lineHeight: Math.round((base.lineHeight ?? 20) * scale) };
   return (
     <Text
       {...rest}
-      style={[styles.base, VARIANTS[variant], fontStyle, { color: color ?? colors.text }, align ? { textAlign: align } : null, style]}
+      style={[styles.base, scaled, fontStyle, { color: color ?? colors.text }, align ? { textAlign: align } : null, style]}
     >
       {children}
     </Text>

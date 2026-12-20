@@ -44,6 +44,13 @@ test('named color themes include Gold, Diamond and Navy', () => {
   assert.ok(keys.includes('navy'));
 });
 
+test('new release themes are available', () => {
+  const keys = COLOR_THEMES.map((theme) => theme.key);
+  for (const key of ['ocean', 'cherry', 'forest', 'sand', 'midnight', 'candy']) {
+    assert.ok(keys.includes(key as any), key);
+  }
+});
+
 test('applyColorTheme overrides accent colors', () => {
   const gold = getColorTheme('gold');
   const themed = applyColorTheme({} as any, 'gold');

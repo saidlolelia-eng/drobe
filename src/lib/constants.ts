@@ -1,7 +1,7 @@
 import type { Category, Occasion, OutfitSlot, Pattern, Season, Style, Weather } from '../types';
 
 export const APP_NAME = 'Drobe';
-export const APP_VERSION = '1.2.3';
+export const APP_VERSION = '1.2.5';
 export const TAGLINE = 'Your wardrobe. Reimagined.';
 export const ASSISTANT_NAME = 'Drobey';
 

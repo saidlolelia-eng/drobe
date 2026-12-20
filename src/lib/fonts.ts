@@ -13,6 +13,10 @@ export const FONT_OPTIONS: FontOption[] = [
   { key: 'serif', label: 'Serif', preview: 'Aa', stack: 'Georgia' },
   { key: 'rounded', label: 'Rounded', preview: 'Aa', stack: 'system-ui' },
   { key: 'mono', label: 'Mono', preview: 'Aa', stack: 'monospace' },
+  { key: 'handwritten', label: 'Handwritten', preview: 'Aa', stack: 'cursive' },
+  { key: 'condensed', label: 'Condensed', preview: 'Aa', stack: 'system-ui' },
+  { key: 'elegant', label: 'Elegant serif', preview: 'Aa', stack: 'Georgia' },
+  { key: 'pixel', label: 'Pixel', preview: 'Aa', stack: 'monospace' },
 ];
 
 const WEIGHTS: Record<string, string> = {
@@ -37,6 +41,10 @@ const STACKS: Record<FontPreference, string> = {
   serif: "Georgia, 'Times New Roman', Times, serif",
   rounded: "'SF Pro Rounded', 'Helvetica Rounded', 'Arial Rounded MT Bold', sans-serif",
   mono: "'SF Mono', Consolas, 'Liberation Mono', monospace",
+  handwritten: "'Brush Script MT', 'Segoe Script', cursive",
+  condensed: "'Arial Narrow', 'Helvetica Condensed', 'Roboto Condensed', sans-serif",
+  elegant: "'Didot', 'Bodoni MT', 'Playfair Display', Georgia, serif",
+  pixel: "'Press Start 2P', 'Courier New', monospace",
 };
 
 export function getFontStyle(variant: string, preference: FontPreference): { fontFamily?: string; fontWeight?: string } {

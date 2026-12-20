@@ -43,8 +43,8 @@ export type Occasion = 'Casual' | 'Work' | 'Date night' | 'Party' | 'Formal' | '
 export type Weather = 'Warm' | 'Mild' | 'Cool' | 'Cold' | 'Rainy';
 
 export type ThemePreference = 'system' | 'light' | 'dark';
-export type ColorThemeName = 'lavender' | 'gold' | 'diamond' | 'navy' | 'rose' | 'emerald' | 'sunset' | 'mint';
-export type FontPreference = 'drobe' | 'system' | 'serif' | 'rounded' | 'mono';
+export type ColorThemeName = 'lavender' | 'gold' | 'diamond' | 'navy' | 'rose' | 'emerald' | 'sunset' | 'mint' | 'ocean' | 'cherry' | 'forest' | 'sand' | 'midnight' | 'candy';
+export type FontPreference = 'drobe' | 'system' | 'serif' | 'rounded' | 'mono' | 'handwritten' | 'condensed' | 'elegant' | 'pixel';
 
 export type ClosetViewMode = 'grid' | 'slider' | 'laundry';
 export type ClosetMode = ClosetViewMode;
@@ -152,6 +152,8 @@ export interface Profile {
   theme: ThemePreference;
   colorTheme?: ColorThemeName;
   font?: FontPreference;
+  cornerRadius?: 'sm' | 'md' | 'lg';
+  textSize?: 'sm' | 'md' | 'lg';
 }
 
 export interface PersistedState {
