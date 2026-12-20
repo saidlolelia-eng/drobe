@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useNavigation } from '../navigation';
 import { useAppStore } from '../store/useAppStore';
 import { useTheme } from '../theme';
 import type { ThemePreference } from '../types';
@@ -27,6 +28,7 @@ const THEME_OPTIONS: Array<{ key: ThemePreference; label: string; icon: keyof ty
 
 export function SettingsSheet({ visible, onClose, onOpenAiSetup }: SettingsSheetProps) {
   const { colors } = useTheme();
+  const navigation = useNavigation();
   const profile = useAppStore((s) => s.profile);
   const aiStatus = useAppStore((s) => s.aiStatus);
   const items = useAppStore((s) => s.items);
@@ -69,6 +71,16 @@ export function SettingsSheet({ visible, onClose, onOpenAiSetup }: SettingsSheet
   const openInstall = () => {
     onClose();
     setTimeout(() => openInstallGuide(false), 320);
+  };
+
+  const openLegal = (kind: 'privacy' | 'terms') => {
+    onClose();
+    setTimeout(() => {
+      navigation.push({ name: 'legal', kind });
+      if (typeof window !== 'undefined') {
+        window.history.pushState({}, '', kind === 'privacy' ? '/privacy' : '/terms');
+      }
+    }, 320);
   };
 
   return (
@@ -258,7 +270,7 @@ export function SettingsSheet({ visible, onClose, onOpenAiSetup }: SettingsSheet
 
         <View style={styles.section}>
           <AppText variant="label" color={colors.textSecondary}>
-            WHAT'S NEW IN 1.2.6
+            WHAT'S NEW IN 1.2.7
           </AppText>
           <View style={[styles.dataCard, { backgroundColor: colors.secondaryBg, borderColor: colors.border }]}>
             <Ionicons name="sparkles-outline" size={20} color={colors.accentDeep} />
@@ -275,6 +287,10 @@ export function SettingsSheet({ visible, onClose, onOpenAiSetup }: SettingsSheet
               <AppText variant="caption" color={colors.textSecondary}>
                 Tidier spacing, alignment and empty states across the app.
               </AppText>
+              <AppText variant="smallMedium">Privacy and terms</AppText>
+              <AppText variant="caption" color={colors.textSecondary}>
+                Clear privacy policy and terms of service, available in Settings.
+              </AppText>
               <AppText variant="smallMedium">Better security</AppText>
               <AppText variant="caption" color={colors.textSecondary}>
                 Stricter checks and rate limits protect your Gemini key.
@@ -285,6 +301,54 @@ export function SettingsSheet({ visible, onClose, onOpenAiSetup }: SettingsSheet
               </AppText>
             </View>
           </View>
+        </View>
+
+        <View style={styles.section}>
+          <AppText variant="label" color={colors.textSecondary}>
+            LEGAL
+          </AppText>
+          <Pressable
+            testID="settings-privacy"
+            accessibilityRole="button"
+            accessibilityLabel="Privacy Policy"
+            onPress={() => openLegal('privacy')}
+            style={({ pressed }) => [
+              styles.installRow,
+              { backgroundColor: colors.secondaryBg, borderColor: colors.border, opacity: pressed ? 0.8 : 1 },
+            ]}
+          >
+            <View style={[styles.installIcon, { backgroundColor: colors.accentSoft }]}>
+              <Ionicons name="shield-checkmark-outline" size={18} color={colors.accentDeep} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <AppText variant="subtitle">Privacy Policy</AppText>
+              <AppText variant="small" color={colors.textSecondary} style={{ marginTop: 2 }}>
+                How Drobe stores and uses your data.
+              </AppText>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
+          </Pressable>
+          <Pressable
+            testID="settings-terms"
+            accessibilityRole="button"
+            accessibilityLabel="Terms of Service"
+            onPress={() => openLegal('terms')}
+            style={({ pressed }) => [
+              styles.installRow,
+              { backgroundColor: colors.secondaryBg, borderColor: colors.border, opacity: pressed ? 0.8 : 1 },
+            ]}
+          >
+            <View style={[styles.installIcon, { backgroundColor: colors.accentSoft }]}>
+              <Ionicons name="document-text-outline" size={18} color={colors.accentDeep} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <AppText variant="subtitle">Terms of Service</AppText>
+              <AppText variant="small" color={colors.textSecondary} style={{ marginTop: 2 }}>
+                The rules for using Drobe.
+              </AppText>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
+          </Pressable>
         </View>
 
         <View style={styles.section}>

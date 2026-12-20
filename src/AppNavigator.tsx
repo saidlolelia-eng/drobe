@@ -14,6 +14,7 @@ import { ItemDetailScreen } from './screens/ItemDetailScreen';
 import { AddItemScreen } from './screens/AddItemScreen';
 import { OutfitDetailScreen } from './screens/OutfitDetailScreen';
 import { OutfitBuilderScreen } from './screens/OutfitBuilderScreen';
+import { LegalScreen } from './screens/LegalScreen';
 import { useTheme } from './theme';
 import { unlockAudio } from './lib/sounds';
 
@@ -81,7 +82,8 @@ export function AppNavigator() {
     else if (route.name === 'add-item') content = <AddItemScreen />;
     else if (route.name === 'edit-item') content = <AddItemScreen editItemId={route.itemId} />;
     else if (route.name === 'outfit-detail') content = <OutfitDetailScreen outfitId={route.outfitId} />;
-    else if (route.name === 'outfit-builder') content = <OutfitBuilderScreen outfitId={route.outfitId} />;
+    else     if (route.name === 'outfit-builder') content = <OutfitBuilderScreen outfitId={route.outfitId} />;
+    if (route.name === 'legal') content = <LegalScreen kind={route.kind} />;
     return (
       <View style={[styles.flex, { backgroundColor: colors.background }]}>
         {content}
