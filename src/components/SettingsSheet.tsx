@@ -270,7 +270,7 @@ export function SettingsSheet({ visible, onClose, onOpenAiSetup }: SettingsSheet
 
         <View style={styles.section}>
           <AppText variant="label" color={colors.textSecondary}>
-            WHAT'S NEW IN 1.2.7
+            WHAT'S NEW IN 1.2.3
           </AppText>
           <View style={[styles.dataCard, { backgroundColor: colors.secondaryBg, borderColor: colors.border }]}>
             <Ionicons name="sparkles-outline" size={20} color={colors.accentDeep} />

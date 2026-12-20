@@ -193,7 +193,7 @@ export function LegalScreen({ kind }: LegalScreenProps) {
             <Ionicons name="chevron-forward" size={16} color={colors.accentDeep} />
           </Pressable>
           <AppText variant="caption" color={colors.textMuted} align="center" style={{ marginTop: spacing.md }}>
-            Drobe v1.2.7 · Your wardrobe. Reimagined.
+            Drobe v1.2.3 · Your wardrobe. Reimagined.
           </AppText>
         </View>
       </ScrollView>
